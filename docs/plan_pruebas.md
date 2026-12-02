@@ -53,54 +53,53 @@ Algunos casos repiten los mismos pasos iniciales. Para no copiarlos en cada caso
 
 **PR-2. Cargar un dataset** (se indica el archivo en cada caso; por defecto, D-1)
 
-1. Pulsar el botón **⟨B_CARGAR_DATOS⟩** (en la pestaña "Inicio"; si ya hay un dataset, "Cargar otro" en la pestaña "Datos").
+1. Pulsar el botón **⟨B_CARGAR_DATOS⟩** (en la pestaña "Inicio"; si ya hay un dataset, "Cargar otro" en la pestaña "Datos y separacion").
 2. En el explorador de archivos, ir a la carpeta `data/` del proyecto. Para moverse, se pulsa el nombre de una carpeta para entrar en ella y `..` para subir a la carpeta superior. El explorador empieza en la carpeta personal o en la del último archivo abierto.
 3. Pulsar el nombre del archivo indicado (se abre al pulsarlo).
 
 **PR-3. Seleccionar columnas** (se indican las columnas en cada caso; por defecto, entrada `median_income` y salida `median_house_value`)
 
-1. Ir a la pestaña "Variables y separacion" (botón **Continuar** o la pestaña). En la sección **⟨S_COLUMNAS⟩**, en el selector **⟨C_ENTRADAS⟩**, marcar las columnas de entrada indicadas.
+1. Ir a la pestaña "Datos y separacion". En la sección **⟨S_COLUMNAS⟩**, en el selector **⟨C_ENTRADAS⟩**, marcar las columnas de entrada indicadas.
 2. En el selector **⟨C_SALIDA⟩**, elegir la columna de salida indicada.
-3. Pulsar el botón **⟨B_CONFIRMAR⟩**.
+3. Pulsar el botón **⟨B_CONFIRMAR⟩**. Este botón confirma las columnas y separa a la vez, con el porcentaje y la semilla que haya en **⟨S_SEPARACION⟩** (por defecto, 20 y ⟨SEMILLA_DEF⟩). Si sale bien, la aplicación pasa sola a la pestaña "Preprocesado", o directamente a "Modelo" si las columnas elegidas no tienen valores inexistentes. Cuando un caso dice «PR-3 sin aplicar», se hacen solo los pasos 1 y 2 (sin pulsar el botón).
 
 **PR-4. Separar con los valores por defecto**
 
-1. En la sección **⟨S_SEPARACION⟩**, comprobar que **⟨C_PORCENTAJE⟩** vale `20` y **⟨C_SEMILLA⟩** vale `⟨SEMILLA_DEF⟩` (los valores por defecto). Si un caso anterior los cambió, escribir `20` y `⟨SEMILLA_DEF⟩`.
-2. Pulsar el botón **⟨B_SEPARAR⟩**.
+1. Ir a la pestaña "Datos y separacion". En la sección **⟨S_SEPARACION⟩**, comprobar que **⟨C_PORCENTAJE⟩** vale `20` y **⟨C_SEMILLA⟩** vale `⟨SEMILLA_DEF⟩` (los valores por defecto). Si un caso anterior los cambió, escribir `20` y `⟨SEMILLA_DEF⟩`.
+2. Pulsar el botón **⟨B_SEPARAR⟩** (el mismo botón que en PR-3: vuelve a confirmar las columnas elegidas y separa).
 
 **PR-5. Crear el modelo**
 
-1. Ir a la pestaña "Modelo" (botón **Continuar** o la pestaña).
-2. Pulsar el botón **⟨B_CREAR_MODELO⟩**.
+1. Ir a la pestaña "Modelo" (pulsando la pestaña, si la aplicación no ha llevado ya allí).
+2. El modelo se crea solo al entrar en la pestaña: no hay botón de crear. Esperar a que se vean la fórmula y las métricas.
 
 ### 1.3 Glosario de la interfaz
 
-La aplicación está organizada en **pestañas**, en la barra de arriba: "Inicio", "Datos", "Variables y separacion", "Preprocesado" y "Modelo". Cada pestaña aparece cuando se completa la anterior, y el botón **Continuar** (arriba a la derecha) lleva a la siguiente. Si un paso nombra un botón o un campo que no se ve, hay que ir a la pestaña donde está (columna "Dónde").
+La aplicación está organizada en **pestañas**, en la barra de arriba: "Inicio", "Datos y separacion", "Preprocesado" y "Modelo". La que se está viendo tiene fondo de color. Cada pestaña aparece cuando se completa la anterior. No hay botón "Continuar": el último botón de cada pestaña (con una flecha →) aplica lo que hay en ella y, si sale bien, lleva a la siguiente; si algo no es válido, aparece un aviso y se queda en la misma pestaña. Si las columnas elegidas no tienen valores inexistentes, se salta "Preprocesado" (que sigue abierta y se puede visitar). Si un paso nombra un botón o un campo que no se ve, hay que ir a la pestaña donde está (columna "Dónde").
 
 | Clave | Texto en la aplicación | Dónde |
 |---|---|---|
-| B_CARGAR_DATOS | Subir dataset | Botón de la pestaña "Inicio". Si ya hay un dataset cargado, se usa el botón "Cargar otro" de la pestaña "Datos". |
+| B_CARGAR_DATOS | Subir dataset | Botón de la pestaña "Inicio". Si ya hay un dataset cargado, se usa el botón "Cargar otro" de la pestaña "Datos y separacion". |
 | B_CANCELAR | Cancelar | Botón de los diálogos |
-| L_RUTA | ruta del archivo | Texto encima de la tabla, en la pestaña "Datos" |
-| T_DATOS | tabla de datos | Pestaña "Datos" |
-| L_TAMANO | "N filas y M columnas" | Texto debajo de la ruta, en la pestaña "Datos" |
-| S_COLUMNAS | Columnas del modelo | Sección de la pestaña "Variables y separacion" |
+| L_RUTA | ruta del archivo | Texto encima de la tabla, en el desplegable "Datos" de la pestaña "Datos y separacion" |
+| T_DATOS | tabla de datos | Desplegable "Datos" (abierto al principio; se puede plegar) de la pestaña "Datos y separacion" |
+| L_TAMANO | "N filas y M columnas" | Texto debajo de la ruta, en el desplegable "Datos" |
+| S_COLUMNAS | Columnas del modelo | Sección de la pestaña "Datos y separacion", debajo de la tabla |
 | C_ENTRADAS | Features (selección múltiple) | Desplegable de "Columnas del modelo" |
 | C_SALIDA | Target (columna de salida) | Desplegable de "Columnas del modelo" |
-| B_CONFIRMAR | Confirmar selección | Botón de "Columnas del modelo" |
-| S_SEPARACION | Entrenamiento y test | Sección de la pestaña "Variables y separacion" |
+| B_CONFIRMAR | Confirmar y separar | Botón de la pestaña "Datos y separacion", debajo de las dos secciones. Confirma las columnas y separa a la vez. |
+| S_SEPARACION | Entrenamiento y test | Sección de la pestaña "Datos y separacion", a la derecha de "Columnas del modelo" |
 | C_PORCENTAJE | Porcentaje de test (%) | Campo de "Entrenamiento y test" (por defecto, 20) |
 | C_SEMILLA | Semilla | Campo de "Entrenamiento y test" |
 | SEMILLA_DEF | 42 | Valor por defecto de la semilla |
-| B_SEPARAR | Separar datos | Botón de "Entrenamiento y test" |
+| B_SEPARAR | Confirmar y separar | El mismo botón que B_CONFIRMAR |
 | S_PREPROCESADO | Preprocesado | Pestaña "Preprocesado" |
 | O_ELIMINAR / O_MEDIA / O_MEDIANA / O_CONSTANTE | Eliminar filas con valores inexistentes / Rellenar con la media (de entrenamiento) / Rellenar con la mediana (de entrenamiento) / Rellenar con un valor constante | Opciones de "Preprocesado" |
 | C_CONSTANTE | Valor constante | Campo de "Preprocesado" |
-| B_PREPROCESAR | Aplicar preprocesado | Botón de "Preprocesado". Al aplicarlo también se crea el modelo. |
-| B_CREAR_MODELO | Crear modelo | Botón de la pestaña "Modelo" |
-| G_AJUSTE | gráfico del ajuste | Pestaña "Modelo", a la izquierda de las métricas |
-| L_FORMULA | fórmula del modelo | Pestaña "Modelo", encima del gráfico |
-| T_METRICAS | tarjetas "Entrenamiento" y "Test" con R² y ECM | Pestaña "Modelo", a la derecha del gráfico |
+| B_PREPROCESAR | Aplicar preprocesado | Botón de "Preprocesado". Al aplicarlo también se crea el modelo y se pasa a "Modelo". |
+| G_AJUSTE | gráfico del ajuste | Pestaña "Modelo", debajo de las métricas, a todo el ancho |
+| L_FORMULA | fórmula del modelo | Pestaña "Modelo", arriba |
+| T_METRICAS | tarjetas "Entrenamiento" y "Test" con R² y ECM | Pestaña "Modelo", una al lado de la otra, entre la fórmula y el gráfico |
 | C_DESCRIPCION | Descripción (opcional) | Área de texto de la pestaña "Modelo" |
 | B_GUARDAR_MODELO | Guardar modelo | Botón de la pestaña "Modelo" |
 | B_CARGAR_MODELO | Cargar modelo | Botón de la pestaña "Inicio" |
@@ -416,7 +415,7 @@ x,y
 - **Pasos:**
   1. Realizar PR-2 con D-1.
   2. Realizar PR-3 marcando `median_income` y `housing_median_age` como entradas y `median_house_value` como salida.
-- **Resultado esperado:** aparece un mensaje de éxito que nombra `median_income` y `housing_median_age` como entradas y `median_house_value` como salida. El botón **⟨B_SEPARAR⟩** queda habilitado.
+- **Resultado esperado:** aparece un mensaje de éxito que nombra `median_income` y `housing_median_age` como entradas y `median_house_value` como salida. Los datos quedan separados (se muestran los tamaños de los conjuntos) y la aplicación pasa a la pestaña siguiente.
 
 #### CP-17. Confirmar sin columna de entrada
 - **Historia:** #11
@@ -427,7 +426,7 @@ x,y
   1. Realizar PR-2 con D-1.
   2. En el selector **⟨C_SALIDA⟩**, elegir `median_house_value`. No marcar ninguna entrada.
   3. Pulsar **⟨B_CONFIRMAR⟩**.
-- **Resultado esperado:** aparece un mensaje de error que indica que falta seleccionar al menos una columna de entrada. El botón **⟨B_SEPARAR⟩** sigue deshabilitado.
+- **Resultado esperado:** aparece un aviso que indica que falta seleccionar al menos una columna de entrada. No se separan los datos y la aplicación se queda en la pestaña "Datos y separacion".
 
 #### CP-18. Confirmar sin columna de salida
 - **Historia:** #11
@@ -438,7 +437,7 @@ x,y
   1. Realizar PR-2 con D-1.
   2. En el selector **⟨C_ENTRADAS⟩**, marcar `median_income`. No elegir salida.
   3. Pulsar **⟨B_CONFIRMAR⟩**.
-- **Resultado esperado:** aparece un mensaje de error que indica que falta seleccionar la columna de salida.
+- **Resultado esperado:** aparece un aviso que indica que falta seleccionar la columna de salida.
 
 #### CP-19. La salida no puede ser también entrada
 - **Historia:** #11
@@ -449,7 +448,7 @@ x,y
   1. Realizar PR-2 con D-1.
   2. En el selector **⟨C_SALIDA⟩**, elegir `median_house_value`.
   3. Abrir el selector **⟨C_ENTRADAS⟩** e intentar marcar `median_house_value`.
-- **Resultado esperado:** `median_house_value` no aparece o no se puede marcar en **⟨C_ENTRADAS⟩**. Si la aplicación permite marcarla, al pulsar **⟨B_CONFIRMAR⟩** aparece un mensaje de error que indica que entrada y salida deben ser distintas.
+- **Resultado esperado:** `median_house_value` no aparece o no se puede marcar en **⟨C_ENTRADAS⟩**. Si la aplicación permite marcarla, al pulsar **⟨B_CONFIRMAR⟩** aparece un aviso que indica que entrada y salida deben ser distintas.
 
 #### CP-20. Columna no numérica
 - **Historia:** #11
@@ -459,7 +458,7 @@ x,y
 - **Pasos:**
   1. Realizar PR-2 con D-1.
   2. Realizar PR-3 con entrada `ocean_proximity` y salida `median_house_value`.
-- **Resultado esperado:** aparece un mensaje de error que nombra la columna `ocean_proximity` como no utilizable en un modelo de regresión lineal. El botón **⟨B_SEPARAR⟩** sigue deshabilitado.
+- **Resultado esperado:** aparece un aviso que nombra la columna `ocean_proximity` como no utilizable en un modelo de regresión lineal. No se separan los datos y la aplicación se queda en la pestaña "Datos y separacion".
 
 #### CP-21. Cargar otro dataset borra la selección
 - **Historia:** #11
@@ -471,19 +470,19 @@ x,y
   2. Realizar PR-3 con entrada `median_income` y salida `median_house_value`.
   3. Pulsar **⟨B_CARGAR_DATOS⟩**, ir a `data/pruebas/`, seleccionar `lineal.csv` (el archivo se abre al pulsar su nombre).
   4. Abrir el selector **⟨C_ENTRADAS⟩**.
-- **Resultado esperado:** ningún selector tiene columnas marcadas. El selector **⟨C_ENTRADAS⟩** solo ofrece `x1`, `x2` e `y`. El botón **⟨B_SEPARAR⟩** está deshabilitado.
+- **Resultado esperado:** ningún selector tiene columnas marcadas. El selector **⟨C_ENTRADAS⟩** solo ofrece `x1`, `x2` e `y`. No se muestran tamaños de conjuntos: hay que volver a aplicar.
 
 ### 4.3 Separación en entrenamiento y test (#41)
 
-#### CP-22. Separar no está disponible antes de confirmar columnas
+#### CP-22. Separar sin columnas elegidas avisa y no avanza
 - **Historia:** #41
-- **Objetivo:** comprobar el orden del flujo.
+- **Objetivo:** comprobar el orden del flujo: no se puede separar sin elegir columnas.
 - **Precondiciones:** D-1 recién cargado: el paso «Realizar PR-2 con D-1» se hace siempre, aunque D-1 ya esté cargado, para empezar sin selecciones.
 - **Datos de prueba:** D-1.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Observar el botón **⟨B_SEPARAR⟩** sin confirmar ninguna selección.
-- **Resultado esperado:** el botón **⟨B_SEPARAR⟩** está deshabilitado. No se puede llegar a los botones **⟨B_PREPROCESAR⟩** ni **⟨B_CREAR_MODELO⟩**: están deshabilitados o en pestañas que aún no aparecen.
+  2. Sin elegir columnas, pulsar **⟨B_SEPARAR⟩**.
+- **Resultado esperado:** aparece un aviso que indica que faltan columnas por elegir. No se muestran tamaños de conjuntos, la aplicación se queda en la pestaña "Datos y separacion" y las pestañas "Preprocesado" y "Modelo" no aparecen.
 
 #### CP-23. Separación con valores por defecto
 - **Historia:** #41
@@ -492,7 +491,7 @@ x,y
 - **Datos de prueba:** D-1; entrada `median_income`; salida `median_house_value`.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. Comprobar que **⟨C_PORCENTAJE⟩** muestra `20` y **⟨C_SEMILLA⟩** muestra `⟨SEMILLA_DEF⟩`.
   4. Pulsar **⟨B_SEPARAR⟩**.
 - **Resultado esperado:** aparece un mensaje de confirmación. La interfaz muestra 16512 filas de entrenamiento y 4128 filas de test. La suma es 20640.
@@ -504,10 +503,10 @@ x,y
 - **Datos de prueba:** D-1; porcentaje `0`.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. En **⟨C_PORCENTAJE⟩**, borrar el valor actual y escribir `0`.
   4. Pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** aparece un mensaje de error que indica que el porcentaje debe estar entre 1 y 99. No se muestran tamaños de conjuntos. **⟨B_CREAR_MODELO⟩** sigue deshabilitado.
+- **Resultado esperado:** aparece un aviso que indica que el porcentaje debe estar entre 1 y 99. No se muestran tamaños de conjuntos. La aplicación se queda en la pestaña "Datos y separacion" y la pestaña "Modelo" no aparece.
 
 #### CP-25. Porcentaje 1 (valor límite)
 - **Historia:** #41
@@ -516,7 +515,7 @@ x,y
 - **Datos de prueba:** D-1; porcentaje `1`.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. En **⟨C_PORCENTAJE⟩**, borrar el valor actual y escribir `1`.
   4. Pulsar **⟨B_SEPARAR⟩**.
 - **Resultado esperado:** mensaje de confirmación. Test: 207 filas. Entrenamiento: 20433 filas.
@@ -528,7 +527,7 @@ x,y
 - **Datos de prueba:** D-1; porcentaje `99`.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. En **⟨C_PORCENTAJE⟩**, borrar el valor actual y escribir `99`.
   4. Pulsar **⟨B_SEPARAR⟩**.
 - **Resultado esperado:** mensaje de confirmación. Test: 20434 filas. Entrenamiento: 206 filas.
@@ -540,10 +539,10 @@ x,y
 - **Datos de prueba:** D-1; porcentaje `100`.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. En **⟨C_PORCENTAJE⟩**, borrar el valor actual y escribir `100`.
   4. Pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** mensaje de error que indica que el porcentaje debe estar entre 1 y 99. No se muestran tamaños. **⟨B_CREAR_MODELO⟩** sigue deshabilitado.
+- **Resultado esperado:** aviso que indica que el porcentaje debe estar entre 1 y 99. No se muestran tamaños. La aplicación se queda en la pestaña "Datos y separacion" y la pestaña "Modelo" no aparece.
 
 #### CP-28. Porcentaje no numérico o negativo
 - **Historia:** #41
@@ -552,11 +551,11 @@ x,y
 - **Datos de prueba:** D-1; porcentajes `abc`, `-5` y campo vacío.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. En **⟨C_PORCENTAJE⟩**, borrar el valor y escribir `abc`. Pulsar **⟨B_SEPARAR⟩**. Anotar el mensaje.
   4. Borrar el valor y escribir `-5`. Pulsar **⟨B_SEPARAR⟩**. Anotar el mensaje.
   5. Borrar el valor y dejar el campo vacío. Pulsar **⟨B_SEPARAR⟩**. Anotar el mensaje.
-- **Resultado esperado:** en los tres intentos aparece un mensaje de error sobre el porcentaje y no se realiza la separación. (Si el campo no deja escribir letras, el paso 3 se da por correcto.)
+- **Resultado esperado:** en los tres intentos aparece un aviso sobre el porcentaje y no se realiza la separación. (Si el campo no deja escribir letras, el paso 3 se da por correcto.)
 
 #### CP-29. Semilla no entera
 - **Historia:** #41
@@ -565,10 +564,10 @@ x,y
 - **Datos de prueba:** D-1; semillas `3.5` y `abc`.
 - **Pasos:**
   1. Realizar PR-2 con D-1.
-  2. Realizar PR-3.
+  2. Realizar PR-3 sin aplicar.
   3. En **⟨C_SEMILLA⟩**, borrar el valor y escribir `3.5`. Pulsar **⟨B_SEPARAR⟩**.
   4. Borrar el valor y escribir `abc`. Pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** en ambos intentos aparece un mensaje de error que indica que la semilla debe ser un número entero.
+- **Resultado esperado:** en ambos intentos aparece un aviso que indica que la semilla debe ser un número entero.
 
 #### CP-30. Misma semilla, misma separación
 - **Historia:** #41
@@ -590,9 +589,9 @@ x,y
 - **Datos de prueba:** F-8 (`cuatro_filas.csv`); entrada `x`; salida `y`.
 - **Pasos:**
   1. Realizar PR-2 con `data/pruebas/cuatro_filas.csv`.
-  2. Realizar PR-3 con entrada `x` y salida `y`.
+  2. Realizar PR-3 sin aplicar, con entrada `x` y salida `y`.
   3. Pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** mensaje de error que explica que el dataset debe tener al menos 5 filas. No se realiza la separación.
+- **Resultado esperado:** aviso que explica que el dataset debe tener al menos 5 filas. No se realiza la separación.
 
 #### CP-32. Porcentaje que deja vacío el conjunto de entrenamiento
 - **Historia:** #41
@@ -601,30 +600,32 @@ x,y
 - **Datos de prueba:** F-14 (`cinco_filas.csv`, 5 filas); porcentaje `99`.
 - **Pasos:**
   1. Realizar PR-2 con `data/pruebas/cinco_filas.csv`.
-  2. Realizar PR-3 con entrada `x` y salida `y`.
+  2. Realizar PR-3 sin aplicar, con entrada `x` y salida `y`.
   3. En **⟨C_PORCENTAJE⟩**, escribir `99`. Pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** mensaje de error que explica que con ese porcentaje el conjunto de entrenamiento quedaría vacío (99 % de 5 filas, redondeado hacia arriba, son 5 filas de test). No se realiza la separación.
+- **Resultado esperado:** aviso que explica que con ese porcentaje el conjunto de entrenamiento quedaría vacío (99 % de 5 filas, redondeado hacia arriba, son 5 filas de test). No se realiza la separación.
 
-#### CP-33. Repetir la separación descarta el modelo
+#### CP-33. Repetir la separación rehace el modelo
 - **Historia:** #41, #16
-- **Objetivo:** comprobar que una nueva separación invalida el modelo anterior.
+- **Objetivo:** comprobar que una nueva separación invalida el modelo anterior y que no se reutiliza.
 - **Precondiciones:** D-1 cargado. Si ya es el dataset cargado, el paso «Realizar PR-2 con D-1» se salta (puede haber selecciones o un modelo de un caso anterior: los pasos del caso los sustituyen).
 - **Datos de prueba:** D-1; porcentaje `30`.
 - **Pasos:**
   1. Realizar PR-2 con D-1, PR-3 y PR-4.
-  2. Realizar PR-5. Comprobar que aparece la fórmula.
+  2. Realizar PR-5. Anotar las métricas de test.
   3. En **⟨C_PORCENTAJE⟩**, escribir `30`. Pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** la fórmula, las métricas y el gráfico desaparecen (o se marcan como no válidos). Las secciones de predicción y guardado quedan deshabilitadas hasta crear un nuevo modelo.
+  4. Realizar PR-5.
+- **Resultado esperado:** tras el paso 3 la aplicación vuelve a "Modelo" con un modelo nuevo, creado con la separación del 30 %: las métricas de test son distintas de las anotadas en el paso 2.
 
-#### CP-34. Cambiar las columnas obliga a separar de nuevo
+#### CP-34. Cambiar las columnas rehace la separación y el modelo
 - **Historia:** #41
-- **Objetivo:** comprobar que una nueva selección invalida la separación.
+- **Objetivo:** comprobar que una nueva selección invalida la separación y el modelo anteriores.
 - **Precondiciones:** D-1 cargado. Si ya es el dataset cargado, el paso «Realizar PR-2 con D-1» se salta (puede haber selecciones o un modelo de un caso anterior: los pasos del caso los sustituyen).
 - **Datos de prueba:** D-1.
 - **Pasos:**
-  1. Realizar PR-2 con D-1, PR-3 y PR-4.
+  1. Realizar PR-2 con D-1, PR-3, PR-4 y PR-5.
   2. Realizar PR-3 con entradas `median_income` y `housing_median_age` y salida `median_house_value`.
-- **Resultado esperado:** ya no se muestran los tamaños de los conjuntos y **⟨B_CREAR_MODELO⟩** está deshabilitado hasta volver a pulsar **⟨B_SEPARAR⟩**.
+  3. Realizar PR-5.
+- **Resultado esperado:** la fórmula del modelo incluye `housing_median_age`: se ha vuelto a separar y a crear el modelo con las columnas nuevas.
 
 ### 4.4 Preprocesado de valores inexistentes (#26)
 
@@ -640,16 +641,18 @@ x,y
   2. Realizar PR-3 con entrada `total_bedrooms` y salida `median_house_value`.
   3. Realizar PR-4.
   4. En la sección **⟨S_PREPROCESADO⟩**, leer los recuentos de entrenamiento y test de `total_bedrooms`.
-- **Resultado esperado:** se muestran por separado los valores inexistentes de entrenamiento y de test para `total_bedrooms`, y su suma es 207. Para `median_house_value` se muestra 0 en ambos. **⟨B_CREAR_MODELO⟩** está deshabilitado.
+- **Resultado esperado:** se muestran por separado los valores inexistentes de entrenamiento y de test para `total_bedrooms`, y su suma es 207. Para `median_house_value` se muestra 0 en ambos. La pestaña "Modelo" no aparece.
 
-#### CP-36. Sin valores inexistentes se puede continuar
+#### CP-36. Sin valores inexistentes se salta el preprocesado
 - **Historia:** #26
-- **Objetivo:** comprobar el aviso cuando no hay nada que preprocesar.
+- **Objetivo:** comprobar que, si no hay nada que preprocesar, la aplicación va directa a "Modelo".
 - **Precondiciones:** D-1 cargado. Si ya es el dataset cargado, el paso «Realizar PR-2 con D-1» se salta (puede haber selecciones o un modelo de un caso anterior: los pasos del caso los sustituyen).
 - **Datos de prueba:** D-1; entrada `median_income`; salida `median_house_value`.
 - **Pasos:**
-  1. Realizar PR-2 con D-1, PR-3 y PR-4.
-- **Resultado esperado:** la sección **⟨S_PREPROCESADO⟩** indica que no hay valores inexistentes. **⟨B_CREAR_MODELO⟩** está habilitado sin aplicar preprocesado.
+  1. Realizar PR-2 con D-1 y PR-3.
+  2. Observar en qué pestaña se queda la aplicación.
+  3. Ir a la pestaña "Preprocesado".
+- **Resultado esperado:** en el paso 2 la aplicación está en "Modelo" con el modelo ya creado (fórmula y métricas visibles). La pestaña "Preprocesado" sigue disponible y, en el paso 3, la sección **⟨S_PREPROCESADO⟩** indica que no hay valores inexistentes.
 
 #### CP-37. Eliminar filas
 - **Historia:** #26
@@ -660,7 +663,7 @@ x,y
   1. Realizar PR-2 con D-1, PR-3 (entrada `total_bedrooms`, salida `median_house_value`) y PR-4.
   2. En **⟨S_PREPROCESADO⟩**, elegir la opción **⟨O_ELIMINAR⟩**.
   3. Pulsar **⟨B_PREPROCESAR⟩**.
-- **Resultado esperado:** mensaje de éxito con las filas eliminadas en cada conjunto, que suman 207. Los recuentos de valores inexistentes pasan a 0. **⟨B_CREAR_MODELO⟩** queda habilitado.
+- **Resultado esperado:** mensaje de éxito con las filas eliminadas en cada conjunto, que suman 207. La aplicación pasa a la pestaña "Modelo" con el modelo ya creado.
 
 #### CP-38. Rellenar con la media
 - **Historia:** #26
@@ -670,7 +673,7 @@ x,y
 - **Pasos:**
   1. Realizar PR-2, PR-3 (entrada `total_bedrooms`, salida `median_house_value`) y PR-4.
   2. Elegir **⟨O_MEDIA⟩** y pulsar **⟨B_PREPROCESAR⟩**.
-- **Resultado esperado:** mensaje de éxito con los valores rellenados en cada conjunto, que suman 207. Los tamaños de los conjuntos no cambian. Los recuentos pasan a 0 y **⟨B_CREAR_MODELO⟩** queda habilitado.
+- **Resultado esperado:** mensaje de éxito con los valores rellenados en cada conjunto, que suman 207. Los tamaños de los conjuntos no cambian. La aplicación pasa a la pestaña "Modelo" con el modelo ya creado.
 
 #### CP-39. Rellenar con la mediana
 - **Historia:** #26
@@ -713,7 +716,7 @@ x,y
   2. Realizar PR-3 con entrada `x` y salida `y`.
   3. Realizar PR-4.
   4. Elegir **⟨O_ELIMINAR⟩** y pulsar **⟨B_PREPROCESAR⟩**.
-- **Resultado esperado:** aviso que indica que la eliminación dejaría vacío un conjunto. No se aplica el cambio: los recuentos siguen igual y **⟨B_CREAR_MODELO⟩** sigue deshabilitado.
+- **Resultado esperado:** aviso que indica que la eliminación dejaría vacío un conjunto. No se aplica el cambio: los recuentos siguen igual, la aplicación se queda en "Preprocesado" y la pestaña "Modelo" no aparece.
 
 #### CP-43. Repetir la separación obliga a repetir el preprocesado
 - **Historia:** #26, #41
@@ -722,7 +725,7 @@ x,y
 - **Pasos:**
   1. Realizar CP-38 completo.
   2. En **⟨C_PORCENTAJE⟩**, escribir `30` y pulsar **⟨B_SEPARAR⟩**.
-- **Resultado esperado:** los recuentos vuelven a mostrar valores inexistentes (suma 207) y **⟨B_CREAR_MODELO⟩** queda deshabilitado.
+- **Resultado esperado:** la aplicación pasa a "Preprocesado", los recuentos vuelven a mostrar valores inexistentes (suma 207) y la pestaña "Modelo" deja de aparecer.
 
 #### CP-44. El archivo original no se modifica
 - **Historia:** #26
@@ -734,28 +737,28 @@ x,y
   2. Abrir D-1 con una hoja de cálculo y contar las celdas vacías de `total_bedrooms`.
 - **Resultado esperado:** hay 207 celdas vacías y 20640 filas, igual que antes de las pruebas.
 
-#### CP-45. Crear modelo deshabilitado con valores inexistentes
+#### CP-45. Sin preprocesar no se puede crear el modelo
 - **Historia:** #26, #16
 - **Objetivo:** comprobar que no se puede crear el modelo con valores vacíos.
 - **Precondiciones:** D-1 cargado. Si ya es el dataset cargado, el paso «Realizar PR-2 con D-1» se salta (puede haber selecciones o un modelo de un caso anterior: los pasos del caso los sustituyen). Datos: como CP-35.
 - **Pasos:**
   1. Realizar los pasos 1 a 3 de CP-35.
-  2. Intentar pulsar **⟨B_CREAR_MODELO⟩**.
-- **Resultado esperado:** el botón está deshabilitado y no ocurre nada al pulsarlo.
+  2. Buscar la pestaña "Modelo".
+- **Resultado esperado:** la aplicación está en "Preprocesado" y la pestaña "Modelo" no aparece: no hay forma de crear el modelo.
 
 ### 4.5 Creación del modelo (#16)
 
-#### CP-46. Crear modelo deshabilitado sin separación
+#### CP-46. El modelo se crea solo tras separar
 - **Historia:** #16
-- **Objetivo:** comprobar las condiciones del botón **⟨B_CREAR_MODELO⟩**.
+- **Objetivo:** comprobar cuándo se crea el modelo: no hay botón de crear, se crea al llegar a la pestaña "Modelo".
 - **Precondiciones:** aplicación recién abierta (PR-1).
 - **Datos de prueba:** D-1.
 - **Pasos:**
-  1. Observar **⟨B_CREAR_MODELO⟩**.
-  2. Realizar PR-2 con D-1 y observarlo.
-  3. Realizar PR-3 y observarlo.
-  4. Realizar PR-4 y observarlo.
-- **Resultado esperado:** en los pasos 1, 2 y 3 no se puede usar (está deshabilitado o su pestaña aún no aparece); en el paso 4, tras ir a la pestaña "Modelo", está habilitado.
+  1. Buscar la pestaña "Modelo".
+  2. Realizar PR-2 con D-1 y buscarla.
+  3. Realizar PR-3 sin aplicar y buscarla.
+  4. Realizar PR-4 y observar la pantalla.
+- **Resultado esperado:** en los pasos 1, 2 y 3 la pestaña "Modelo" no aparece; en el paso 4 la aplicación pasa sola a "Modelo" (la entrada por defecto no tiene valores inexistentes) y se ven la fórmula y las métricas. No hay ningún botón "Crear modelo".
 
 #### CP-47. Modelo con resultado exacto (regresión múltiple)
 - **Historia:** #16
@@ -1260,10 +1263,10 @@ x,y
   1. Pulsar **⟨B_CARGAR_DATOS⟩**, ir a `data/`, seleccionar D-1 (el archivo se abre al pulsar su nombre).
   2. En **⟨C_ENTRADAS⟩**, marcar `total_bedrooms` y `median_income`.
   3. En **⟨C_SALIDA⟩**, elegir `median_house_value`.
-  4. Pulsar **⟨B_CONFIRMAR⟩**.
-  5. Pulsar **⟨B_SEPARAR⟩** sin cambiar porcentaje ni semilla.
+  4. Pulsar **⟨B_CONFIRMAR⟩** sin cambiar porcentaje ni semilla.
+  5. Comprobar que la aplicación ha pasado a "Preprocesado" (`total_bedrooms` tiene valores inexistentes).
   6. En **⟨S_PREPROCESADO⟩**, elegir **⟨O_MEDIANA⟩** y pulsar **⟨B_PREPROCESAR⟩**.
-  7. Pulsar **⟨B_CREAR_MODELO⟩**. Anotar la fórmula.
+  7. Comprobar que la aplicación ha pasado a "Modelo" con el modelo creado. Anotar la fórmula.
   8. En **⟨C_DESCRIPCION⟩**, escribir `Flujo completo`.
   9. Pulsar **⟨B_GUARDAR_MODELO⟩**, ir a `data/pruebas/`, escribir `flujo_completo` y pulsar **⟨B_GUARDAR⟩**.
   10. En **⟨S_PREDICCION⟩**, escribir `500` y `3.5` y pulsar **⟨B_PREDECIR⟩**. Anotar el resultado.

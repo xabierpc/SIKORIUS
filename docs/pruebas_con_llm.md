@@ -124,7 +124,7 @@ El registro se puede copiar al informe de pruebas de `docs/`.
 
 Al terminar, el probador convierte lo que hizo el LLM en un **script de Playwright** normal: `herramientas/generados/test_plan_llm.py`. Cada caso es un test de pytest con:
 
-- las acciones del LLM, en el mismo orden (`sikorius.pulsar("Crear modelo")`, `sikorius.elegir(...)`...), sin las que dieron error;
+- las acciones del LLM, en el mismo orden (`sikorius.pulsar("Confirmar y separar")`, `sikorius.elegir(...)`...), sin las que dieron error;
 - una comprobación por cada evidencia que citó y que el probador verificó en pantalla (`sikorius.comprobar("y = 7.0000")`).
 
 Ese script **se ejecuta sin LLM**: no necesita clave, no gasta tokens y tarda segundos. Sirve para repetir las pruebas funcionales tras cada cambio (pruebas de regresión):
