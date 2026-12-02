@@ -27,6 +27,8 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.170.17",
+    "mutmut>=3.8.1",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
@@ -64,3 +66,22 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 # UP031/UP032 proponen f-strings, SIM108 ternarios y SIM105 contextlib.suppress:
 # van contra el estilo del proyecto (bloques explícitos)
 ignore = ["UP031", "UP032", "SIM108", "SIM105"]
+
+[tool.mutmut]
+# Mutation testing de la lógica (no de la GUI): `uv run mutmut run`
+source_paths = ["src"]
+only_mutate = ["src/sikorius/dominio/*", "src/sikorius/datos/*"]
+also_copy = ["herramientas/"]
+# mutmut añade su propio import al código mutado, y la semilla fija hace
+# que Hypothesis genere siempre los mismos ejemplos (resultados repetibles)
+pytest_add_cli_args = [
+    "--deselect",
+    "tests/datos/test_importador.py::test_solo_importa_librerias_permitidas",
+    "--hypothesis-seed=0",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/dominio",
+    "tests/datos",
+    "tests/aplicacion",
+    "tests/propiedades",
+]
