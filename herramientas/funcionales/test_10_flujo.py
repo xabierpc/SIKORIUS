@@ -33,7 +33,7 @@ def test_cp93_flujo_completo(d1):
     d1.elegir_archivo("housing1.csv")
     d1.marcar(FEATURES, [C_NAN, E1])
     d1.elegir(TARGET, S)
-    d1.pulsar("Confirmar selección")
+    d1.aplicar_datos()
     d1.separar()
     d1.preprocesar(MEDIANA)
     d1.crear_modelo()

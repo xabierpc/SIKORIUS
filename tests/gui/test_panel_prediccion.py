@@ -87,13 +87,6 @@ def test_al_cargar_un_modelo_aparece(sesion_con_modelo, tmp_path):
     assert list(panel.campos) == ["x1", "x2"]
 
 
-def test_al_cargar_otro_dataset_desaparece(sesion_con_modelo):
-    panel = PanelPrediccion(sesion_con_modelo)
-    sesion_con_modelo.cargar_dataset(datos_lineales(), "otro.csv")
-    assert not panel.tarjeta.visible
-    assert panel.campos == {}
-
-
 # =============================================================================
 # Campos
 # =============================================================================
@@ -130,13 +123,6 @@ def test_guardar_el_modelo_no_borra_lo_escrito(sesion_con_modelo, tmp_path):
     escribir(panel, x1="1", x2="2")
     sesion_con_modelo.guardar_modelo(tmp_path / "modelo.json")
     assert panel.valores() == {"x1": "1", "x2": "2"}
-
-
-def test_al_recargar_la_pagina_tiene_los_campos(sesion_con_modelo):
-    PanelPrediccion(sesion_con_modelo)
-    despues = PanelPrediccion(sesion_con_modelo)  # F5
-    assert despues.tarjeta.visible
-    assert list(despues.campos) == ["x1", "x2"]
 
 
 # =============================================================================

@@ -1,6 +1,12 @@
 """Tests de la lógica del modelo de regresión lineal (#121).
 
 uv run pytest tests/dominio/test_modelo.py -v
+
+Que el entrenamiento recupera los coeficientes, la predicción, el R² y el
+ECM (con y sin ruido) y la fórmula con cualquier nombre de columna los
+prueban las propiedades de tests/propiedades/test_propiedades.py. Aquí
+quedan el formato exacto de la fórmula, el gráfico, los casos límite y
+los errores.
 """
 
 import inspect
@@ -14,7 +20,6 @@ import pytest
 from sikorius.dominio.errores import ErrorModelo
 from sikorius.dominio.modelo import (
     ModeloLineal,
-    calcular_ecm,
     calcular_r2,
     datos_ajuste,
     entrenar_modelo,
@@ -39,34 +44,6 @@ def datos_lineales(n=20, semilla=0):
 # =============================================================================
 # Entrenamiento
 # =============================================================================
-
-
-def test_regresion_simple_recupera_recta():
-    df = pd.DataFrame({"x": [1.0, 2.0, 3.0, 4.0], "y": [3.0, 5.0, 7.0, 9.0]})
-    modelo = entrenar_modelo(df, ["x"], "y")
-    assert modelo.coeficientes == pytest.approx((2.0,))
-    assert modelo.termino_independiente == pytest.approx(1.0)
-    assert modelo.features == ("x",)
-    assert modelo.target == "y"
-
-
-def test_regresion_multiple_con_coeficiente_negativo():
-    modelo = entrenar_modelo(datos_lineales(), ["x1", "x2"], "y")
-    assert modelo.coeficientes == pytest.approx((2.0, -3.0))
-    assert modelo.termino_independiente == pytest.approx(5.0)
-
-
-def test_predecir():
-    df = datos_lineales()
-    modelo = entrenar_modelo(df, ["x1", "x2"], "y")
-    assert modelo.predecir(df) == pytest.approx(df["y"].to_numpy())
-
-
-def test_entrenar_no_modifica_el_entrenamiento():
-    df = datos_lineales()
-    antes = df.copy()
-    entrenar_modelo(df, ["x1", "x2"], "y")
-    pd.testing.assert_frame_equal(df, antes)
 
 
 # =============================================================================
@@ -164,12 +141,6 @@ def test_formula_negativo_que_redondea_a_cero_no_muestra_menos_cero():
     assert "-0.0000" not in formula
 
 
-def test_formula_usa_los_nombres_reales_de_las_columnas():
-    df = datos_lineales()
-    modelo = entrenar_modelo(df, ["x1", "x2"], "y")
-    assert formula_texto(modelo) == "y = 2.0000 * x1 - 3.0000 * x2 + 5.0000"
-
-
 def test_terminos_de_la_formula():
     modelo = ModeloLineal(("x1", "x2"), "y", (2.0, -3.0), 5.0)
     assert terminos_formula(modelo) == [
@@ -200,43 +171,12 @@ def test_terminos_negativo_que_redondea_a_cero_no_resta():
 # =============================================================================
 
 
-def test_ecm_calculo_a_mano():
-    # errores: 1, -1, 2 -> (1 + 1 + 4) / 3 = 2
-    assert calcular_ecm([1, 2, 3], [0, 3, 1]) == pytest.approx(2.0)
-
-
-def test_r2_calculo_a_mano():
-    real = [1.0, 2.0, 3.0]
-    predicho = [1.0, 2.0, 4.0]
-    # SS_res = 1, SS_tot = 2 -> 1 - 1/2
-    assert calcular_r2(real, predicho) == pytest.approx(0.5)
-
-
-def test_r2_ajuste_perfecto_es_uno_y_ecm_cero():
-    real = [1.0, 2.0, 3.0]
-    assert calcular_r2(real, real) == pytest.approx(1.0)
-    assert calcular_ecm(real, real) == pytest.approx(0.0)
-
-
 def test_r2_con_salida_constante_no_se_puede_calcular():
     assert np.isnan(calcular_r2([5.0, 5.0, 5.0], [5.0, 4.0, 6.0]))
 
 
 def test_r2_puede_ser_negativo():
     assert calcular_r2([1.0, 2.0, 3.0], [3.0, 2.0, 1.0]) < 0
-
-
-def test_metricas_modelo_entrenamiento_y_test():
-    df = datos_lineales()
-    entrenamiento, test = df.iloc[:15], df.iloc[15:].copy()
-    modelo = entrenar_modelo(entrenamiento, ["x1", "x2"], "y")
-    test["y"] = test["y"] + 2  # el test tiene error constante de 2
-    metricas = metricas_modelo(modelo, entrenamiento, test)
-    assert set(metricas) == {"entrenamiento", "test"}
-    assert metricas["entrenamiento"]["r2"] == pytest.approx(1.0)
-    assert metricas["entrenamiento"]["ecm"] == pytest.approx(0.0, abs=1e-12)
-    assert metricas["test"]["ecm"] == pytest.approx(4.0)
-    assert metricas["test"]["r2"] < 1.0
 
 
 def test_metricas_no_modifican_los_datos():
@@ -323,11 +263,6 @@ def test_metricas_con_conjunto_vacio_dan_nan_sin_avisos():
 # =============================================================================
 
 
-def test_un_modelo_entrenado_tiene_la_descripcion_vacia():
-    modelo = entrenar_modelo(datos_lineales(), ["x1", "x2"], "y")
-    assert modelo.descripcion == ""
-
-
 def test_la_descripcion_es_opcional_al_crear_el_modelo():
     modelo = ModeloLineal(("x",), "y", (2.0,), 1.0)
     assert modelo.descripcion == ""
@@ -352,11 +287,6 @@ def test_la_descripcion_no_cambia_el_resto_del_modelo():
     modelo.descripcion = "Un texto cualquiera"
     assert formula_texto(modelo) == formula
     assert modelo.coeficientes == coeficientes
-
-
-# =============================================================================
-# Estructura de persistencia (investigación #20)
-# =============================================================================
 
 
 def bloque_modelo(modelo):
@@ -387,12 +317,6 @@ def test_el_modelo_se_reconstruye_desde_el_bloque_json():
     assert reconstruido.coeficientes == original.coeficientes
     assert reconstruido.predecir(df).tolist() == original.predecir(df).tolist()
     assert reconstruido.descripcion == ""
-
-
-def test_los_numeros_del_modelo_son_float_normales():
-    modelo = entrenar_modelo(datos_lineales(), ["x1", "x2"], "y")
-    assert all(type(c) is float for c in modelo.coeficientes)
-    assert type(modelo.termino_independiente) is float
 
 
 def test_las_metricas_tienen_la_estructura_del_archivo():

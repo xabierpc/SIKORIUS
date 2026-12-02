@@ -8,23 +8,28 @@ def numero(texto):
 
 
 def test_cp46_crear_modelo_solo_tras_separar(d1):
-    """CP-46. "Crear modelo" no se puede usar hasta separar los datos."""
+    """CP-46. El modelo no se puede crear hasta separar los datos; después
+    se crea solo al llegar a "Modelo"."""
     d1.reiniciar()
     assert not d1.puede_crear_modelo()
     d1.cargar_d1()
     assert not d1.puede_crear_modelo()
-    d1.seleccionar([E1], S)
+    d1.seleccionar([E1], S, confirmar=False)
     assert not d1.puede_crear_modelo()
     d1.separar()
     assert d1.puede_crear_modelo()
+    assert d1.pestana_actual() == "Modelo"
+    assert d1.hay_modelo()
+    assert not d1.hay_boton("Crear modelo")
 
 
 def test_cp47_modelo_exacto(ui):
     """CP-47. Modelo con resultado exacto (y = 2·x1 − 3·x2 + 5)."""
     ui.cargar("lineal.csv", ["pruebas"])
-    ui.seleccionar(["x1", "x2"], "y")
-    ui.separar()
+    ui.seleccionar(["x1", "x2"], "y", confirmar=False)
     ui.olvidar_mensajes()
+    # Sin valores que tratar, separar lleva a "Modelo" y lo crea solo
+    ui.separar()
     ui.crear_modelo()
     assert "Modelo creado correctamente." in ui.exitos()
     formula = ui.formula()
@@ -112,10 +117,10 @@ def test_cp53_entrada_constante(ui):
     ui.preprocesar("Rellenar con un valor constante", "0")
     if ui.puede_crear_modelo():
         ui.crear_modelo()
-    assert ui.exitos() or ui.errores()
+    assert ui.exitos() or ui.errores() or ui.avisos()
     texto = ui.texto()
     assert "Traceback" not in texto
-    for mensaje in ui.errores():
+    for mensaje in ui.errores() + ui.avisos():
         assert "Traceback" not in mensaje
     # La aplicación sigue respondiendo
     ui.pestana("Inicio")

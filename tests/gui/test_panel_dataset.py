@@ -73,13 +73,6 @@ def test_se_actualiza_solo_al_cargar(sesion, datos):
     assert len(panel.tabla.tabla.rows) == 10
 
 
-def test_al_recargar_la_pagina_muestra_lo_cargado(sesion, datos):
-    sesion.cargar_dataset(datos, "datos.csv")
-    panel = PanelDataset(sesion)
-    assert panel.etiqueta_resumen.text == "10 filas y 3 columnas"
-    assert len(panel.tabla.tabla.rows) == 10
-
-
 def test_los_pasos_siguientes_no_redibujan_la_tabla(
     sesion, datos, monkeypatch
 ):

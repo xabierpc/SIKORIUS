@@ -3,9 +3,29 @@
 import numpy as np
 import pandas as pd
 import pytest
+from hypothesis import HealthCheck, settings
 
 from sikorius.aplicacion.sesion import Sesion
 from sikorius.dominio.separacion import separar_datos
+
+# Perfiles de Hypothesis para tests/propiedades. Se registran aquí, y no en
+# tests/propiedades/conftest.py, para que --hypothesis-profile funcione
+# también al pasar toda la suite (este conftest se carga antes de leer las
+# opciones):
+# - "rapido" (por defecto): pocos ejemplos, la suite tarda unos segundos.
+# - "exhaustivo": 3000 ejemplos por propiedad, para buscar casos raros:
+#       uv run pytest tests/propiedades --hypothesis-profile=exhaustivo
+# En los dos se quita el límite de tiempo por ejemplo (deadline): pandas y el
+# disco tardan a veces más de 200 ms la primera vez y eso no es un fallo.
+for _nombre, _ejemplos in (("rapido", 40), ("exhaustivo", 3000)):
+    settings.register_profile(
+        _nombre,
+        max_examples=_ejemplos,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow],
+    )
+if settings.get_current_profile_name() == "default":
+    settings.load_profile("rapido")
 
 
 @pytest.fixture
