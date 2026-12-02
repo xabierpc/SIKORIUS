@@ -1,6 +1,6 @@
 """Historia #24: recuperación del modelo (CP-65 a CP-74)."""
 
-from funcionales.sikorius_ui import FILAS
+from funcionales.sikorius_ui import FILAS, PESTANA_DATOS
 from probador_llm.ejecutor import RAIZ
 
 PRUEBAS = RAIZ / "data" / "pruebas"
@@ -145,7 +145,6 @@ def test_cp74_dataset_tras_modelo_cargado(d1):
     guardar(d1, "modelo_lineal")
     d1.cargar_modelo("modelo_lineal.json")
     d1.cargar_d1()
-    for pestana in ("Datos", "Variables y separacion"):
-        assert pestana in d1.pestanas()
+    assert PESTANA_DATOS in d1.pestanas()
     assert d1.resumen().startswith(str(FILAS) + " filas")
     assert not d1.hay_modelo()

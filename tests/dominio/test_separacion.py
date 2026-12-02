@@ -3,15 +3,16 @@
     uv run pytest tests/dominio/test_separacion.py -v
 
 Bloques:
-    - interpretar_porcentaje: valores válidos, límites (0, 1, 99, 100) y
+    - interpretar_porcentaje: escrituras raras, límites (0, 1, 99, 100) y
       errores.
-    - interpretar_semilla: enteros válidos y errores.
-    - calcular_tamanos: tamaños, redondeo exacto y conjuntos vacíos.
-    - separar_datos: tamaños, sin filas repetidas, reproducibilidad,
-      aleatoriedad.
-"""
+    - interpretar_semilla: errores.
+    - calcular_tamanos: menos de 5 filas y conjuntos vacíos.
+    - separar_datos: aleatoriedad, datasets grandes y errores.
 
-import math
+Los tamaños, el redondeo exacto, que no se pierda ni se repita ninguna
+fila, el orden, el índice y la reproducibilidad con la misma semilla los
+prueban las propiedades de tests/propiedades/test_propiedades.py.
+"""
 
 import numpy as np
 import pandas as pd
@@ -49,25 +50,6 @@ def ids(df):
     return set(df["id"].tolist())
 
 
-def filas_test_esperadas(num_filas, porcentaje_texto):
-    """Filas de test calculadas solo con enteros (sin coma flotante).
-
-    porcentaje_texto es un texto con como mucho dos decimales, p. ej. "64.4".
-    """
-    partes = porcentaje_texto.split(".")
-    entero = int(partes[0])
-    decimales = 0
-    if len(partes) == 2:
-        decimales = int(partes[1].ljust(2, "0"))
-    centesimas = entero * 100 + decimales  # porcentaje * 100
-    numerador = num_filas * centesimas
-    denominador = 10000
-    resultado = numerador // denominador
-    if numerador % denominador != 0:
-        resultado = resultado + 1
-    return resultado
-
-
 # =============================================================================
 # interpretar_porcentaje
 # =============================================================================
@@ -82,15 +64,10 @@ def test_valores_por_defecto():
 @pytest.mark.parametrize(
     "valor, esperado",
     [
+        # Las escrituras normales (enteros, decimales con punto o coma,
+        # espacios) las prueba tests/propiedades; aquí van las raras
         (1, 1.0),
-        (99, 99.0),
-        ("1", 1.0),
         ("99", 99.0),
-        ("20", 20.0),
-        ("12.5", 12.5),
-        ("12,5", 12.5),
-        ("  30  ", 30.0),
-        (50.0, 50.0),
         ("1e1", 10.0),
         (np.int64(25), 25.0),
         (np.float64(33.3), 33.3),
@@ -140,26 +117,6 @@ def test_porcentaje_no_valido(valor):
 
 
 @pytest.mark.parametrize(
-    "valor, esperado",
-    [
-        (0, 0),
-        (42, 42),
-        ("42", 42),
-        (" 7 ", 7),
-        ("+3", 3),
-        (5.0, 5),
-        (np.int64(9), 9),
-        (2**40, 2**40),
-        (str(2**63), 2**63),
-    ],
-)
-def test_semilla_valida(valor, esperado):
-    resultado = interpretar_semilla(valor)
-    assert resultado == esperado
-    assert isinstance(resultado, int)
-
-
-@pytest.mark.parametrize(
     "valor",
     [
         "4.5",
@@ -189,28 +146,6 @@ def test_semilla_no_valida(valor):
 # =============================================================================
 
 
-@pytest.mark.parametrize(
-    "num_filas, porcentaje, esperado",
-    [
-        (100, 20, (80, 20)),
-        (101, 20, (80, 21)),  # se redondea hacia arriba, como scikit-learn
-        (5, 20, (4, 1)),
-        (5, 1, (4, 1)),  # 0.05 filas -> 1 fila de test
-        (100, 99, (1, 99)),
-        (1000, 12.3, (877, 123)),
-        (
-            250,
-            64.4,
-            (89, 161),
-        ),  # antes salía 162 por un error de coma flotante
-        (375, 8.8, (342, 33)),
-        (625, 1.12, (618, 7)),
-    ],
-)
-def test_tamanos(num_filas, porcentaje, esperado):
-    assert calcular_tamanos(num_filas, porcentaje) == esperado
-
-
 @pytest.mark.parametrize("num_filas", [0, 1, 2, 3, 4])
 def test_menos_de_cinco_filas(num_filas):
     with pytest.raises(ErrorSeparacion, match="al menos 5"):
@@ -237,111 +172,9 @@ def test_mensaje_con_porcentaje_decimal():
     assert "95.5 %" in str(error.value)
 
 
-def test_conjuntos_nunca_vacios_y_suman_el_total():
-    """Fuerza muchas combinaciones: o hay error o los dos conjuntos tienen
-    filas."""
-    for num_filas in range(5, 120):
-        for porcentaje in range(1, 100):
-            try:
-                entrenamiento, test = calcular_tamanos(num_filas, porcentaje)
-            except ErrorSeparacion:
-                assert math.ceil(num_filas * porcentaje / 100) == num_filas
-                continue
-            assert entrenamiento >= 1
-            assert test >= 1
-            assert entrenamiento + test == num_filas
-
-
-def test_redondeo_exacto_con_decimales():
-    """Compara con una cuenta hecha solo con enteros para miles de casos."""
-    fallos = []
-    for num_filas in [
-        5,
-        7,
-        13,
-        99,
-        100,
-        101,
-        250,
-        375,
-        500,
-        625,
-        750,
-        1000,
-        1999,
-    ]:
-        for centesimas in range(100, 9901, 7):
-            texto = (
-                str(centesimas // 100)
-                + "."
-                + str(centesimas % 100).rjust(2, "0")
-            )
-            porcentaje = interpretar_porcentaje(texto)
-            esperado = filas_test_esperadas(num_filas, texto)
-            if esperado >= num_filas:
-                continue
-            obtenido = calcular_tamanos(num_filas, porcentaje)[1]
-            if obtenido != esperado:
-                fallos.append((num_filas, texto, obtenido, esperado))
-    assert fallos == []
-
-
 # =============================================================================
 # separar_datos
 # =============================================================================
-
-
-def test_por_defecto_80_20():
-    entrenamiento, test = separar_datos(crear_df(100))
-    assert len(entrenamiento) == 80
-    assert len(test) == 20
-
-
-@pytest.mark.parametrize(
-    "num_filas, porcentaje",
-    [
-        (5, 1),
-        (5, 20),
-        (10, 50),
-        (100, 1),
-        (100, 30),
-        (100, 98),
-        (101, 33.3),
-        (1000, 12.3),
-        (250, 64.4),
-    ],
-)
-def test_tamanos_corresponden_al_porcentaje(num_filas, porcentaje):
-    entrenamiento, test = separar_datos(crear_df(num_filas), porcentaje, 7)
-    esperado_entrenamiento, esperado_test = calcular_tamanos(
-        num_filas, porcentaje
-    )
-    assert len(test) == esperado_test
-    assert len(entrenamiento) == esperado_entrenamiento
-
-
-@pytest.mark.parametrize("semilla", [0, 1, 42, 123456])
-def test_ninguna_fila_en_los_dos_conjuntos(semilla):
-    df = crear_df(57)
-    entrenamiento, test = separar_datos(df, 25, semilla)
-    assert ids(entrenamiento) & ids(test) == set()
-    assert ids(entrenamiento) | ids(test) == ids(df)
-    assert set(entrenamiento.index) & set(test.index) == set()
-
-
-def test_misma_semilla_misma_separacion():
-    df = crear_df(200)
-    a_entrenamiento, a_test = separar_datos(df, 20, 42)
-    b_entrenamiento, b_test = separar_datos(df.copy(), "20", "42")
-    pd.testing.assert_frame_equal(a_entrenamiento, b_entrenamiento)
-    pd.testing.assert_frame_equal(a_test, b_test)
-
-
-def test_misma_semilla_siempre_igual_muchas_veces():
-    df = crear_df(50)
-    primera = ids(separar_datos(df, 30, 5)[1])
-    for _ in range(20):
-        assert ids(separar_datos(df, 30, 5)[1]) == primera
 
 
 def test_distinta_semilla_distinta_separacion():
@@ -357,52 +190,6 @@ def test_la_separacion_es_aleatoria_no_las_ultimas_filas():
     test = separar_datos(df, 20, 42)[1]
     assert ids(test) != set(range(80, 100))
     assert ids(test) != set(range(0, 20))
-
-
-def test_se_conservan_columnas_valores_e_indice_original():
-    df = crear_df(30)
-    df.index = [i * 10 for i in range(30)]
-    entrenamiento, test = separar_datos(df, 20, 1)
-    assert list(entrenamiento.columns) == list(df.columns)
-    assert list(test.columns) == list(df.columns)
-    for indice, fila in pd.concat([entrenamiento, test]).iterrows():
-        pd.testing.assert_series_equal(fila, df.loc[indice], check_names=False)
-
-
-def test_conjuntos_ordenados_como_el_original():
-    entrenamiento, test = separar_datos(crear_df(40), 25, 3)
-    assert list(entrenamiento["id"]) == sorted(entrenamiento["id"])
-    assert list(test["id"]) == sorted(test["id"])
-
-
-def test_indice_con_repetidos():
-    df = crear_df(20)
-    df.index = [0] * 20
-    entrenamiento, test = separar_datos(df, 25, 9)
-    assert len(test) == 5
-    assert len(entrenamiento) == 15
-    assert ids(entrenamiento) & ids(test) == set()
-
-
-def test_no_modifica_el_dataframe_original():
-    df = crear_df(30)
-    copia = df.copy()
-    entrenamiento, test = separar_datos(df, 20, 1)
-    entrenamiento.iloc[0, 0] = -999
-    test.iloc[0, 0] = -999
-    pd.testing.assert_frame_equal(df, copia)
-
-
-def test_admite_valores_inexistentes_en_los_datos():
-    df = crear_df(20)
-    df.loc[3, "x"] = np.nan
-    df.loc[7, "y"] = None
-    entrenamiento, test = separar_datos(df, 20, 0)
-    assert len(entrenamiento) + len(test) == 20
-    total = int(entrenamiento.isna().sum().sum()) + int(
-        test.isna().sum().sum()
-    )
-    assert total == 2
 
 
 def test_dataset_grande():

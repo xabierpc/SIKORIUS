@@ -4,6 +4,12 @@ Cada función del módulo se prueba por separado y cada test indica entre
 corchetes la rama del código que recorre, por ejemplo [I1] o [S4]. El mapa
 completo de ramas está al principio de cada sección.
 
+Las ramas marcadas con (P) las recorren las propiedades de
+tests/propiedades/test_propiedades.py, que escriben un DataFrame cualquiera
+en CSV (con ',', ';' o tabulador, en UTF-8, UTF-8 con BOM o cp1252), XLSX
+o SQLite, en carpetas y archivos con nombres raros, y comprueban que al
+importarlo vuelven los mismos datos.
+
 Ejecución con cobertura de ramas:
     uv run pytest tests/datos/test_importador.py --cov
 """
@@ -83,9 +89,9 @@ DF_UNO = pd.DataFrame({"a": [1]})
 # =============================================================================
 # importar_datos
 #   [I1] la ruta no es un archivo            -> ErrorImportacion "no existe"
-#   [I2] extensión .csv                      -> _leer_csv
-#   [I3] extensión .xlsx / .xls              -> _leer_excel
-#   [I4] extensión .sqlite / .db             -> _leer_sqlite
+#   [I2] extensión .csv                      -> _leer_csv (P)
+#   [I3] extensión .xlsx / .xls              -> _leer_excel (P)
+#   [I4] extensión .sqlite / .db             -> _leer_sqlite (P)
 #   [I5] cualquier otra extensión            -> ErrorImportacion "no soportada"
 #   [I6] el lector devuelve un df vacío      -> ErrorImportacion "no contiene"
 #   [I7] el lector devuelve datos            -> _convertir_numericas
@@ -147,18 +153,12 @@ def test_I1_cadena_vacia(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     "nombre, lector",
     [
-        ("a.csv", "_leer_csv"),
-        ("a.CSV", "_leer_csv"),
-        ("a.CsV", "_leer_csv"),
-        ("a.xlsx", "_leer_excel"),
-        ("a.XLSX", "_leer_excel"),
+        # CSV, XLSX y SQLite con la extensión en mayúsculas o minúsculas
+        # los prueba tests/propiedades escribiendo e importando archivos
+        # de verdad. Aquí quedan XLS (no se puede escribir con las
+        # librerías instaladas) y una extensión doble.
         ("a.xls", "_leer_excel"),
         ("a.Xls", "_leer_excel"),
-        ("a.sqlite", "_leer_sqlite"),
-        ("a.SQLITE", "_leer_sqlite"),
-        ("a.db", "_leer_sqlite"),
-        ("a.DB", "_leer_sqlite"),
-        ("a.b.c.csv", "_leer_csv"),
         ("datos.xlsx.db", "_leer_sqlite"),
     ],
 )
@@ -233,23 +233,6 @@ def test_I_acepta_objeto_pathlike(tmp_path, datos):
             return str(ruta)
 
     assert len(importar_datos(RutaPropia())) == 3
-
-
-@pytest.mark.parametrize(
-    "carpeta, archivo",
-    [
-        ("con espacios", "mis datos.csv"),
-        ("año 2026", "señal.csv"),
-        ("canción ÁÉÍÓÚ ü", "ñandú.csv"),
-        ("中文", "データ.csv"),
-    ],
-)
-def test_I_rutas_con_caracteres_especiales(tmp_path, datos, carpeta, archivo):
-    (tmp_path / carpeta).mkdir()
-    ruta = tmp_path / carpeta / archivo
-    datos.to_csv(ruta, index=False)
-    assert len(importar_datos(ruta)) == 3
-    assert len(importar_datos(str(ruta))) == 3
 
 
 def test_I_ruta_relativa_con_puntos(tmp_path, datos, monkeypatch):
@@ -373,9 +356,9 @@ def test_C_LIMITACION_ceros_a_la_izquierda_se_pierden():
 # =============================================================================
 # _leer_texto
 #   [T1] contiene byte nulo                  -> ErrorImportacion
-#   [T2] UTF-8 válido                        -> texto
-#   [T3] UTF-8 con BOM                       -> texto sin BOM
-#   [T4] no es UTF-8                         -> se decodifica como cp1252
+#   [T2] UTF-8 válido                        -> texto (P)
+#   [T3] UTF-8 con BOM                       -> texto sin BOM (P)
+#   [T4] no es UTF-8                         -> cp1252
 # =============================================================================
 
 
@@ -393,16 +376,6 @@ def test_C_LIMITACION_ceros_a_la_izquierda_se_pierden():
 def test_T1_bytes_nulos(tmp_path, contenido):
     with pytest.raises(ErrorImportacion, match="dañado"):
         _leer_texto(escribir(tmp_path / "a.csv", contenido))
-
-
-def test_T2_utf8(tmp_path):
-    ruta = escribir(tmp_path / "a.csv", "señal,ü\n1,2\n")
-    assert _leer_texto(ruta) == "señal,ü\n1,2\n"
-
-
-def test_T3_utf8_con_bom(tmp_path):
-    ruta = escribir(tmp_path / "a.csv", b"\xef\xbb\xbfa,b\n1,2\n")
-    assert _leer_texto(ruta) == "a,b\n1,2\n"
 
 
 def test_T4_cp1252(tmp_path):
@@ -578,15 +551,9 @@ def test_L_texto_con_separador_del_otro_tipo(tmp_path):
     assert df.columns.tolist() == ["texto", "valor"]
 
 
-def test_L_campos_entre_comillas(tmp_path):
-    df = _leer_csv(
-        escribir(tmp_path / "a.csv", 'n,v\n"Pérez, J.",1\n"dice ""hola""",2\n')
-    )
-    assert df["n"].tolist() == ["Pérez, J.", 'dice "hola"']
-
-
-@pytest.mark.parametrize("fin_de_linea", ["\n", "\r\n", "\r"])
+@pytest.mark.parametrize("fin_de_linea", ["\r"])
 def test_L_finales_de_linea(tmp_path, fin_de_linea):
+    """\n y \r\n los prueba tests/propiedades; aquí, el de Mac antiguo."""
     texto = fin_de_linea.join(["a,b", "1,2", "3,4"]) + fin_de_linea
     assert _leer_csv(escribir(tmp_path / "a.csv", texto)).shape == (2, 2)
 
@@ -600,10 +567,14 @@ def test_L_fila_con_un_campo_de_mas_no_desplaza_datos(tmp_path):
     assert df["a"].tolist() == [1]
 
 
-def test_L_campo_de_mas_con_indice_desde_cero(tmp_path):
+@pytest.mark.parametrize(
+    "contenido", ["id,v\n0,a,x\n1,b,y\n", "id;v\n0;a;x\n1;b;y\n"]
+)
+def test_L_campo_de_mas_con_indice_desde_cero(tmp_path, contenido):
     """pandas 3 compacta el índice 0, 1... en un RangeIndex, así que no
-    basta con mirar el tipo del índice para detectar el desplazamiento."""
-    ruta = escribir(tmp_path / "a.csv", "id,v\n0,a,x\n1,b,y\n")
+    basta con mirar el tipo del índice para detectar el desplazamiento.
+    Con ';' los campos se cuentan con ese separador, no con la coma."""
+    ruta = escribir(tmp_path / "a.csv", contenido)
     with pytest.raises(ErrorImportacion, match="más campos"):
         _leer_csv(ruta)
 
@@ -652,16 +623,11 @@ def test_L_sin_permiso_de_lectura(tmp_path, monkeypatch):
 # =============================================================================
 # _leer_excel
 #   [E1] lectura correcta: solo la hoja con datos, las vacías se ignoran
+#        (la lectura de un XLSX cualquiera, (P))
 #   [E2] falta la librería (ImportError)     -> "Falta la librería"
 #   [E3] cualquier otro error                -> "dañado"
 #   [E4] datos en más de una hoja            -> "más de una hoja"
 # =============================================================================
-
-
-def test_E1_xlsx(tmp_path, datos):
-    ruta = tmp_path / "a.xlsx"
-    datos.to_excel(ruta, index=False)
-    pd.testing.assert_frame_equal(_leer_excel(ruta), datos)
 
 
 def test_E4_varias_hojas_con_datos_es_error(tmp_path):
@@ -757,7 +723,7 @@ def test_E_fechas_de_excel(tmp_path):
 # _leer_sqlite
 #   [S1] ninguna tabla                       -> ErrorImportacion
 #   [S2] más de una tabla                    -> ErrorImportacion
-#   [S3] una tabla                           -> sus datos
+#   [S3] una tabla                           -> sus datos (P)
 #   [S4] no es una base de datos             -> sqlite3.DatabaseError
 #   [S5] la tabla no se puede leer           -> pd.errors.DatabaseError
 #   [S6] la conexión se cierra en todos los caminos (finally)
@@ -801,30 +767,6 @@ def test_S2_LIMITACION_tabla_virtual_fts5(tmp_path):
     )
     with pytest.raises(ErrorImportacion, match="más de una tabla"):
         _leer_sqlite(ruta)
-
-
-@pytest.mark.parametrize(
-    "nombre_sql",
-    [
-        "t",
-        '"año fiscal"',
-        '"mi""tabla"',
-        '"select"',
-        '"sqlite1datos"',
-        '"sqliteVentas"',
-        '"%_raro_%"',
-        '"tabla; DROP TABLE x"',
-    ],
-)
-def test_S3_nombres_de_tabla_raros(tmp_path, nombre_sql):
-    ruta = crear_sqlite(
-        tmp_path / "a.db",
-        [
-            f"CREATE TABLE {nombre_sql} (a INTEGER)",
-            f"INSERT INTO {nombre_sql} VALUES (7)",
-        ],
-    )
-    assert _leer_sqlite(ruta)["a"].tolist() == [7]
 
 
 def test_S3_ignora_tablas_internas_vistas_e_indices(tmp_path):

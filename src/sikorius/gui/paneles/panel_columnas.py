@@ -1,15 +1,12 @@
 """Selección de las columnas de entrada y salida del modelo (historia #11).
 
-El panel junta los selectores de ``sikorius.gui.componentes.selectores`` con
-el botón de confirmar. La sesión valida la selección y, si es correcta, la
-guarda. Los paneles siguientes se enteran solos porque
-están suscritos a la sesión.
+El panel junta los selectores de ``sikorius.gui.componentes.selectores``.
+No tiene botón: la selección se confirma junto con la separación con el
+botón de ``PanelDatosSeparacion``, que la lee con ``obtener``.
 """
 
 from nicegui import ui
 
-from sikorius.dominio.errores import ErrorSeleccion
-from sikorius.gui.avisos import notificar_error, notificar_exito
 from sikorius.gui.componentes.selectores import (
     SelectorFeatures,
     SelectorTarget,
@@ -28,16 +25,13 @@ def texto_seleccion(seleccion):
 
 
 class PanelColumnas(Panel):
-    """Features + target + botón de confirmar."""
+    """Features + target + la selección confirmada."""
 
     def __init__(self, sesion):
         with ui.card().classes("w-full"):
             ui.label("Columnas del modelo").classes("text-lg font-semibold")
             self.features = SelectorFeatures()
             self.target = SelectorTarget(al_abrir=self._excluir_features)
-            self.boton_confirmar = ui.button(
-                "Confirmar selección", icon="check", on_click=self.confirmar
-            )
             self.etiqueta_seleccion = ui.label("").classes(
                 "text-sm text-secondary"
             )
@@ -72,11 +66,6 @@ class PanelColumnas(Panel):
             if dataset is not None:
                 self._cargar_columnas(dataset)
 
-        if dataset is None:
-            self.boton_confirmar.disable()
-        else:
-            self.boton_confirmar.enable()
-
         if self.sesion.seleccion is None:
             self.etiqueta_seleccion.set_text("")
         else:
@@ -84,18 +73,14 @@ class PanelColumnas(Panel):
                 texto_seleccion(self.sesion.seleccion)
             )
 
-    def confirmar(self):
-        """Valida la selección y, si es correcta, la guarda en la sesión."""
-        if self.sesion.dataset is None:
-            notificar_error("Carga primero un dataset.")
-            return
-        features = self.features.obtener_seleccion()
-        objetivo = self.target.obtener_seleccion()
-        try:
-            self.sesion.confirmar_seleccion(features, objetivo)
-        except ErrorSeleccion as error:
-            notificar_error(error)
-            return
-        notificar_exito(
-            "Selección confirmada. " + texto_seleccion(self.sesion.seleccion)
+    def obtener(self):
+        """Columnas elegidas ahora en los selectores.
+
+        Returns:
+            Tupla ``(features, target)``; target es None si no se ha
+            elegido.
+        """
+        return (
+            self.features.obtener_seleccion(),
+            self.target.obtener_seleccion(),
         )

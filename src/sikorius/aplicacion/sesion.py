@@ -30,14 +30,15 @@ from sikorius.dominio.errores import (
 #   unos de otros. Cambiar un paso borra todos los que van detrás
 #   (``_borrar_desde``). La interfaz no los ve como lista.
 # - ETAPAS son las pestañas de la interfaz. "inicio" no es un paso (no
-#   guarda nada) y "datos" y "variables" se abren con un solo paso, el
-#   dataset. Qué etapas se pueden abrir lo decide ``etapas_disponibles``.
+#   guarda nada) y en "datos" se hacen dos pasos a la vez: la selección de
+#   columnas y la separación. Qué etapas se pueden abrir lo decide
+#   ``etapas_disponibles``.
 #
 # Las etapas viven aquí y no en la GUI porque su disponibilidad depende del
 # estado de la sesión (y se prueba sin interfaz).
 
 # Etapas de la interfaz (pestañas), en orden
-ETAPAS = ("inicio", "datos", "variables", "preprocesado", "modelo")
+ETAPAS = ("inicio", "datos", "preprocesado", "modelo")
 # Pasos del flujo, en orden: cambiar uno borra todos los que van detrás
 PASOS = ("dataset", "seleccion", "separacion", "preprocesado", "modelo")
 
@@ -272,6 +273,39 @@ class Sesion:
         )
         self._avisar()
 
+    def confirmar_y_separar(
+        self, features, target, texto_porcentaje, texto_semilla
+    ):
+        """Confirma la selección y separa los datos en un solo paso.
+
+        Es lo que hace el botón de la etapa "Datos y separación". Se valida
+        todo (selección, porcentaje, semilla y tamaños) antes de cambiar
+        nada: si algo falla, la sesión no cambia.
+
+        Args:
+            features: Nombres de las columnas de entrada.
+            target: Nombre de la columna de salida (o None si no hay).
+            texto_porcentaje: Porcentaje de test escrito por el usuario.
+            texto_semilla: Semilla escrita por el usuario.
+
+        Raises:
+            ErrorSeleccion: Si no hay dataset o la selección no es válida.
+            ErrorSeparacion: Si el porcentaje o la semilla no son válidos o
+                no se puede separar.
+        """
+        if self.dataset is None:
+            raise ErrorSeleccion("Carga primero un dataset.")
+        validar_seleccion(self.dataset.datos, features, target)
+        porcentaje = separacion.interpretar_porcentaje(texto_porcentaje)
+        semilla = separacion.interpretar_semilla(texto_semilla)
+        entrenamiento, test = separacion.separar_datos(
+            self.dataset.datos, porcentaje, semilla
+        )
+        self._borrar_desde("seleccion")
+        self._seleccion = Seleccion(tuple(features), target)
+        self._separacion = Separacion(entrenamiento, test, porcentaje, semilla)
+        self._avisar()
+
     def separar(self, texto_porcentaje, texto_semilla):
         """Separa el dataset con los valores escritos en el formulario.
 
@@ -380,6 +414,28 @@ class Sesion:
         self._archivo = replace(self._archivo, ruta=None, sin_guardar=True)
         self._avisar()
         return self.modelo
+
+    def crear_modelo_si_falta(self):
+        """Crea el modelo si se puede y todavía no hay uno.
+
+        La interfaz lo llama al entrar en la etapa "modelo". No hay que
+        comprobar si el modelo está desfasado: cambiar cualquier paso
+        anterior ya lo borra (``_borrar_desde``).
+
+        Returns:
+            El ModeloLineal actual (el que ya había o el recién creado), o
+            None si todavía no se puede crear.
+
+        Raises:
+            ErrorModelo: Si se puede intentar pero el ajuste falla (por
+                ejemplo, una columna de entrada constante). La sesión no
+                cambia.
+        """
+        if self.modelo is not None:
+            return self.modelo
+        if not self.puede_crear_modelo():
+            return None
+        return self.crear_modelo()
 
     def guardar_descripcion(self, texto):
         """Guarda la descripción del modelo actual.
@@ -589,7 +645,7 @@ class Sesion:
     def etapas_disponibles(self):
         """Etapas de la interfaz que ya se pueden abrir, en orden.
 
-        "inicio" siempre; "datos" y "variables" con un dataset cargado;
+        "inicio" siempre; "datos" con un dataset cargado;
         "preprocesado" con los datos separados; "modelo" cuando ya se puede
         crear (sin valores inexistentes: si no había nada que tratar, se
         abre a la vez que "preprocesado"). Con un modelo cargado de un
@@ -603,35 +659,39 @@ class Sesion:
             return ("inicio", "modelo")
         disponibles = ["inicio"]
         if self.dataset is not None:
-            disponibles += ["datos", "variables"]
+            disponibles.append("datos")
         if self.separacion is not None:
             disponibles.append("preprocesado")
         if self.puede_crear_modelo():
             disponibles.append("modelo")
         return tuple(disponibles)
 
-    def siguiente_etapa(self, actual):
-        """Etapa a la que lleva "Continuar" desde ``actual``.
+    def etapa_tras_aplicar(self, actual):
+        """Etapa a la que se pasa al aplicar con éxito la etapa ``actual``.
 
-        Cada etapa se abre al completar los pasos de la anterior (ver
-        ``etapas_disponibles``), así que se puede continuar justo cuando la
-        siguiente ya está disponible. Con un modelo cargado de un archivo,
-        desde "Inicio" se continúa a "Modelo".
+        Después de "datos" (selección y separación) se va a "preprocesado"
+        si las columnas elegidas tienen valores inexistentes, y si no,
+        directamente a "modelo": no hay nada que tratar. Después de
+        "preprocesado" se va a "modelo" cuando ya no quedan valores
+        inexistentes. "preprocesado" sigue disponible aunque se salte.
 
         Args:
-            actual: Nombre de la etapa que se está viendo.
+            actual: Nombre de la etapa cuyo botón se ha pulsado.
 
         Returns:
-            El nombre de la siguiente etapa, o None si aún no se puede
-            continuar (faltan pasos o ``actual`` es la última).
+            El nombre de la etapa siguiente, o None si no se puede avanzar
+            (faltan pasos o ``actual`` es la última).
         """
         disponibles = self.etapas_disponibles()
-        if actual not in disponibles:
+        if actual not in disponibles or self.modelo_cargado:
             return None
-        posicion = disponibles.index(actual) + 1
-        if posicion == len(disponibles):
-            return None
-        return disponibles[posicion]
+        if actual == "datos" and self.separacion is not None:
+            if self.puede_crear_modelo():
+                return "modelo"
+            return "preprocesado"
+        if actual == "preprocesado" and self.puede_crear_modelo():
+            return "modelo"
+        return None
 
     def motivo_no_crear_modelo(self):
         """Explica por qué todavía no se puede crear el modelo.

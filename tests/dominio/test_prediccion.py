@@ -5,23 +5,24 @@
 Bloques:
     - interpretar_valores: punto y coma decimal, valores que faltan y
       valores no numéricos.
-    - predecir: coincide con el valor calculado a mano con la fórmula, y
-      da lo mismo con el modelo creado que con el guardado y cargado.
+    - predecir: sin modelo y tras un error.
     - texto_prediccion: formato "<salida> = <valor>" con los decimales de
       la fórmula.
+
+Que la predicción coincide con el cálculo a mano y da lo mismo con el
+modelo creado que con el guardado y cargado lo prueba
+tests/propiedades/test_propiedades.py (test_ciclo_modelo_exacto).
 """
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from sikorius.datos.persistencia import cargar_modelo, guardar_modelo
 from sikorius.dominio.errores import ErrorPrediccion, ErrorSikorius
 from sikorius.dominio.modelo import (
     DECIMALES_FORMULA,
     ModeloLineal,
     entrenar_modelo,
-    metricas_modelo,
 )
 from sikorius.dominio.prediccion import (
     interpretar_valores,
@@ -39,35 +40,6 @@ def datos_simples():
     return pd.DataFrame({"x": [1.0, 2.0, 3.0, 4.0], "y": [3.0, 5.0, 7.0, 9.0]})
 
 
-def datos_multiples(n=20, semilla=0):
-    """precio = 1.5*metros - 4*antiguedad + 10, con un poco de ruido."""
-    rng = np.random.default_rng(semilla)
-    metros = rng.uniform(40, 150, n)
-    antiguedad = rng.uniform(0, 50, n)
-    ruido = rng.normal(0, 0.5, n)
-    precio = 1.5 * metros - 4 * antiguedad + 10 + ruido
-    return pd.DataFrame(
-        {"metros": metros, "antiguedad": antiguedad, "precio": precio}
-    )
-
-
-def a_mano(modelo, valores):
-    """Valor de la fórmula: suma de coeficiente * valor + independiente."""
-    total = modelo.termino_independiente
-    for coeficiente, columna in zip(
-        modelo.coeficientes, modelo.features, strict=True
-    ):
-        total += coeficiente * valores[columna]
-    return total
-
-
-def guardar_y_cargar(modelo, df, ruta):
-    """Guarda el modelo (#21) y lo vuelve a cargar del archivo (#24)."""
-    guardar_modelo(modelo, metricas_modelo(modelo, df, df), ruta)
-    cargado, _ = cargar_modelo(ruta)
-    return cargado
-
-
 # =============================================================================
 # interpretar_valores
 # =============================================================================
@@ -76,14 +48,12 @@ def guardar_y_cargar(modelo, df, ruta):
 @pytest.mark.parametrize(
     "texto, esperado",
     [
-        ("3.5", 3.5),
-        ("3,5", 3.5),
-        ("  3,5 ", 3.5),
+        # Los decimales con punto o coma y con espacios los prueba
+        # tests/propiedades; aquí van los enteros y las escrituras raras
         ("-2", -2.0),
         ("0", 0.0),
         ("1e3", 1000.0),
         (7, 7.0),
-        (2.25, 2.25),
         (np.float64(1.5), 1.5),
     ],
 )
@@ -152,47 +122,6 @@ def test_el_error_lo_muestra_la_gui():
 # =============================================================================
 # predecir
 # =============================================================================
-
-
-def test_prediccion_simple_a_mano():
-    modelo = entrenar_modelo(datos_simples(), ["x"], "y")
-    # y = 2*x + 1 -> con x = 10, y = 21
-    assert predecir(modelo, {"x": "10"}) == pytest.approx(21.0)
-    assert predecir(modelo, {"x": "2,5"}) == pytest.approx(6.0)
-
-
-def test_prediccion_multiple_a_mano():
-    modelo = entrenar_modelo(
-        datos_multiples(), ["metros", "antiguedad"], "precio"
-    )
-    valores = {"metros": 80.0, "antiguedad": 12.5}
-    esperado = a_mano(modelo, valores)
-
-    texto = {"metros": "80", "antiguedad": "12,5"}
-    assert predecir(modelo, texto) == pytest.approx(esperado)
-    # Y está cerca de la fórmula con la que se generaron los datos
-    assert esperado == pytest.approx(1.5 * 80 - 4 * 12.5 + 10, abs=1)
-
-
-def test_prediccion_con_modelo_conocido():
-    """Coeficientes puestos a mano: no depende del entrenamiento."""
-    modelo = ModeloLineal(("a", "b"), "z", (2.0, -0.5), 3.0)
-    # z = 2*4 - 0.5*6 + 3 = 8
-    assert predecir(modelo, {"a": "4", "b": "6"}) == pytest.approx(8.0)
-
-
-def test_prediccion_devuelve_float():
-    modelo = entrenar_modelo(datos_simples(), ["x"], "y")
-    assert type(predecir(modelo, {"x": 1})) is float
-
-
-def test_mismo_resultado_con_modelo_creado_y_cargado(tmp_path):
-    df = datos_multiples()
-    creado = entrenar_modelo(df, ["metros", "antiguedad"], "precio")
-    cargado = guardar_y_cargar(creado, df, tmp_path / "modelo ñandú.json")
-
-    valores = {"metros": "95,5", "antiguedad": "3"}
-    assert predecir(cargado, valores) == predecir(creado, valores)
 
 
 def test_sin_modelo():

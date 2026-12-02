@@ -104,3 +104,15 @@ CP-64 (error de permisos) se salta en Windows y si se ejecuta como root, porque 
 ## 4. Diferencias con el plan encontradas al automatizar
 
 - **CP-52.** Al aplicar el preprocesado, la aplicación ya crea el modelo (lo indica el README). El plan pedía pulsar después "Crear modelo" y esperar el mensaje en ese momento. Se ha corregido el plan: el mensaje «Modelo creado correctamente.» aparece al aplicar el preprocesado.
+
+## 5. Cambios de la interfaz (pestañas y botones)
+
+Las pestañas "Datos" y "Variables y separacion" se han juntado en "Datos y separacion", con un solo botón, **Confirmar y separar**, que confirma las columnas y separa a la vez. Ya no hay botones "Continuar" ni "Crear modelo": el último botón de cada pestaña avanza solo si sale bien (si no, avisa y se queda), se salta "Preprocesado" cuando no hay valores inexistentes y el modelo se crea al entrar en "Modelo". Por eso se han adaptado `sikorius_ui.py` (`aplicar_datos`, `pestana_actual`, `crear_modelo`, `puede_crear_modelo`) y estos casos del plan y de las pruebas:
+
+- **CP-16 a CP-21.** Los errores de selección son ahora avisos y se comprueba que no se separa ni se avanza, en vez de mirar si "Separar datos" está habilitado.
+- **CP-22.** Pulsar el botón sin columnas avisa y no avanza (antes: "Separar datos" deshabilitado).
+- **CP-23 a CP-32.** Las columnas se eligen sin aplicar («PR-3 sin aplicar») y el botón se pulsa después con el porcentaje y la semilla del caso; los errores de separación son avisos.
+- **CP-33 y CP-34.** Repetir la separación o cambiar las columnas ya no deja la pantalla sin modelo: al volver a "Modelo" se crea otro con los datos nuevos, y eso es lo que se comprueba.
+- **CP-36.** Sin valores inexistentes se va directo a "Modelo" (con el modelo creado); "Preprocesado" se puede abrir a mano.
+- **CP-45 y CP-46.** Sin botón "Crear modelo", se comprueba si la pestaña "Modelo" aparece y si el modelo se crea solo.
+- **CP-47, CP-82, CP-87, CP-88 y CP-93.** Nuevos nombres de pestañas y flujo sin "Confirmar selección", "Separar datos" ni "Crear modelo".

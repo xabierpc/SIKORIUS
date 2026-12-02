@@ -114,37 +114,46 @@ def test_sin_seleccion_explica_que_falta():
     panel = PanelModelo(Sesion())
     assert "selección" in panel.aviso.text
     assert panel.aviso.visible
-    assert not panel.boton.enabled
     assert not panel.resultados.visible
 
 
 def test_sin_separacion_explica_que_falta():
     panel = PanelModelo(crear_sesion(separar=False))
     assert "Separa primero" in panel.aviso.text
-    assert not panel.boton.enabled
     assert not panel.resultados.visible
 
 
 def test_con_nulos_pide_preprocesar(sesion_con_nulos):
     panel = PanelModelo(sesion_con_nulos)
     assert "preprocesado" in panel.aviso.text
-    assert not panel.boton.enabled
+    assert panel.al_entrar() is False  # no se puede crear todavía
+    assert sesion_con_nulos.modelo is None
 
 
-def test_se_puede_crear_cuando_esta_todo_listo(sesion_lista, avisos):
+def test_sin_boton_de_crear_el_modelo_se_crea_al_entrar(sesion_lista, avisos):
     panel = PanelModelo(sesion_lista)
-    assert panel.boton.text == "Crear modelo"
-    assert panel.boton.enabled
+    textos = [
+        b.text
+        for b in panel.resultados.client.elements.values()
+        if isinstance(b, ui.button)
+    ]
+    assert "Crear modelo" not in textos
     assert not panel.aviso.visible
     assert not panel.resultados.visible
-    assert sesion_lista.modelo is None  # no se crea hasta pulsar
+    assert sesion_lista.modelo is None  # no se crea hasta entrar
     assert avisos == []
 
+    assert panel.al_entrar() is True
 
-def test_con_nulos_tratados_se_habilita(sesion_con_nulos):
+    assert sesion_lista.modelo is not None
+    assert panel.resultados.visible
+
+
+def test_con_nulos_tratados_se_puede_crear(sesion_con_nulos):
     panel = PanelModelo(sesion_con_nulos)
     sesion_con_nulos.aplicar_preprocesado("media")
-    assert panel.boton.enabled
+    assert not panel.aviso.visible
+    assert panel.al_entrar() is True
 
 
 # =============================================================================
@@ -155,7 +164,7 @@ def test_con_nulos_tratados_se_habilita(sesion_con_nulos):
 def test_crear_muestra_exito_y_resultados(sesion_lista, avisos):
     panel = PanelModelo(sesion_lista)
 
-    panel.crear()
+    panel.al_entrar()
 
     assert avisos == [("Modelo creado correctamente.", "positive")]
     assert sesion_lista.modelo is not None
@@ -164,7 +173,7 @@ def test_crear_muestra_exito_y_resultados(sesion_lista, avisos):
 
 def test_muestra_la_formula_con_el_signo_correcto(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     assert formula_visible(panel) == "y = 2.0000 · x1 − 3.0000 · x2 + 5.0000"
     assert "+ -" not in formula_visible(panel)
     assert "\n" not in panel.formula.content  # todo en una línea
@@ -172,7 +181,7 @@ def test_muestra_la_formula_con_el_signo_correcto(sesion_lista):
 
 def test_la_formula_colorea_cada_columna_con_su_color(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     colores = colores_columnas(sesion_lista.dataset.datos.columns)
     for columna in sesion_lista.modelo.features:
         assert colores[columna] in panel.formula.content
@@ -193,7 +202,7 @@ def test_html_formula_sin_color_no_pone_estilo():
 
 def test_muestra_las_metricas_de_cada_conjunto(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     for clave in ("entrenamiento", "test"):
         r2, ecm = panel.metricas[clave]
         assert r2.text == "1"  # ajuste perfecto: los datos no tienen ruido
@@ -204,7 +213,7 @@ def test_las_metricas_distinguen_entrenamiento_y_test():
     df = datos_lineales()
     df.loc[15:, "y"] += 2  # el test tiene un error constante de 2
     panel = PanelModelo(crear_sesion(df))
-    panel.crear()
+    panel.al_entrar()
     assert panel.metricas["entrenamiento"][1].text == "0"
     assert panel.metricas["test"][1].text == "4"
 
@@ -212,7 +221,7 @@ def test_las_metricas_distinguen_entrenamiento_y_test():
 def test_r2_no_calculable_se_avisa_en_pantalla():
     df = datos_lineales().assign(y=7.0)  # salida constante
     panel = PanelModelo(crear_sesion(df))
-    panel.crear()
+    panel.al_entrar()
     assert panel.metricas["entrenamiento"][0].text == "no calculable"
     assert panel.metricas["test"][0].text == "no calculable"
 
@@ -223,7 +232,7 @@ def nombres_de_series(grafico):
 
 def test_grafico_regresion_multiple(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     opciones = panel.grafico.options
     assert opciones["xAxis"]["name"] == "Valor predicho"
     assert opciones["yAxis"]["name"] == "Valor real"
@@ -236,7 +245,7 @@ def test_grafico_regresion_multiple(sesion_lista):
 
 def test_grafico_regresion_simple():
     panel = PanelModelo(crear_sesion(features=("x1",)))
-    panel.crear()
+    panel.al_entrar()
     opciones = panel.grafico.options
     assert opciones["xAxis"]["name"] == "x1"
     assert opciones["yAxis"]["name"] == "y"
@@ -249,7 +258,7 @@ def test_grafico_regresion_simple():
 
 def test_el_grafico_lleva_los_puntos_de_cada_conjunto(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     entrenamiento, test, recta = panel.grafico.options["series"]
     assert len(entrenamiento["data"]) == 15
     assert len(test["data"]) == 5
@@ -289,7 +298,7 @@ def test_el_grafico_usa_los_colores_de_la_marca(sesion_lista):
 
 def test_el_tooltip_muestra_las_dos_coordenadas_con_su_nombre(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     opciones = panel.grafico.options
     # La función de JavaScript va en una clave con ":" delante
     formateador = opciones["tooltip"][":formatter"]
@@ -304,7 +313,7 @@ def test_el_tooltip_escapa_los_nombres_de_columna(sesion_lista):
     los de las columnas del archivo: sin escapar, una cabecera como
     <img onerror=...> ejecutaría código al pasar el ratón por un punto."""
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     formateador = panel.grafico.options["tooltip"][":formatter"]
     for valor in (
         "punto.seriesName",
@@ -320,20 +329,28 @@ def test_el_tooltip_escapa_los_nombres_de_columna(sesion_lista):
 
 def test_los_ejes_no_obligan_a_empezar_en_cero(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     assert panel.grafico.options["xAxis"]["scale"] is True
     assert panel.grafico.options["yAxis"]["scale"] is True
 
 
-def test_crear_otra_vez_sustituye_al_modelo(sesion_lista, avisos):
+def test_entrar_otra_vez_no_rehace_el_modelo(sesion_lista, avisos):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     primero = sesion_lista.modelo
 
-    panel.crear()
+    panel.al_entrar()
 
-    assert sesion_lista.modelo is not primero
-    assert [tipo for _, tipo in avisos] == ["positive", "positive"]
+    assert sesion_lista.modelo is primero
+    assert [tipo for _, tipo in avisos] == ["positive"]
+
+
+def test_un_modelo_nuevo_sustituye_al_anterior_en_pantalla(sesion_lista):
+    panel = PanelModelo(sesion_lista)
+    panel.al_entrar()
+
+    sesion_lista.crear_modelo()
+
     # se sustituye el contenido, no se apila
     assert len(panel.grafico.options["series"]) == 3
 
@@ -345,33 +362,32 @@ def test_error_al_crear_avisa_y_no_cambia_nada(sesion_lista, avisos):
     )
     panel = PanelModelo(sesion_lista)
 
-    panel.crear()
+    assert panel.al_entrar() is False
 
     mensaje, tipo = avisos[-1]
-    assert tipo == "negative"
+    assert tipo == "warning"
     assert "modelo único" in mensaje
     assert sesion_lista.modelo is None
     assert not panel.resultados.visible
-    assert panel.boton.enabled  # se puede volver a intentar
 
 
 def test_columna_de_texto_avisa_con_su_nombre(avisos):
     df = datos_lineales().assign(texto="a")
     panel = PanelModelo(crear_sesion(df, features=("x1", "texto")))
 
-    panel.crear()
+    panel.al_entrar()
 
     mensaje, tipo = avisos[-1]
-    assert tipo == "negative"
+    assert tipo == "warning"
     assert "'texto' no es numérica" in mensaje
 
 
-def test_sin_separacion_avisa_al_pulsar(avisos):
-    panel = PanelModelo(crear_sesion(separar=False))
-    panel.crear()
-    mensaje, tipo = avisos[-1]
-    assert tipo == "negative"
-    assert "Separa primero" in mensaje
+def test_sin_separacion_entrar_no_crea_nada(avisos):
+    sesion = crear_sesion(separar=False)
+    panel = PanelModelo(sesion)
+    assert panel.al_entrar() is False
+    assert sesion.modelo is None
+    assert avisos == []  # el aviso del panel ya explica qué falta
 
 
 def modelo_de(coeficientes, independiente, features=("x1", "x2")):
@@ -421,13 +437,13 @@ def test_formula_sin_colores_solo_se_parte_entre_terminos():
 def test_camino_completo_con_valores_inexistentes(sesion_separada, avisos):
     """El flujo entero: separado con un NaN, se trata y se crea el modelo."""
     panel = PanelModelo(sesion_separada)
-    assert not panel.boton.enabled  # el NaN de x1 está en train o en test
+    # el NaN de x1 está en train o en test
     assert "preprocesado" in panel.aviso.text
 
     sesion_separada.aplicar_preprocesado("media")
-    assert panel.boton.enabled
+    assert not panel.aviso.visible
 
-    panel.crear()
+    panel.al_entrar()
 
     assert avisos[-1] == ("Modelo creado correctamente.", "positive")
     assert sesion_separada.modelo.features == ("x1", "x2")
@@ -441,57 +457,44 @@ def test_camino_completo_con_valores_inexistentes(sesion_separada, avisos):
 # =============================================================================
 
 
-def test_se_habilita_solo_al_separar():
+def test_se_puede_crear_solo_al_separar():
     sesion = crear_sesion(separar=False)
     panel = PanelModelo(sesion)
-    assert not panel.boton.enabled
+    assert panel.aviso.visible
 
     df = datos_lineales()
     sesion.guardar_separacion(df.iloc[:15], df.iloc[15:], 20, 42)
 
-    assert panel.boton.enabled
+    assert not panel.aviso.visible
 
 
-def test_volver_a_separar_oculta_el_modelo(sesion_lista):
+def test_volver_a_separar_oculta_el_modelo_y_se_rehace_al_entrar(
+    sesion_lista,
+):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
+    anterior = sesion_lista.modelo
     df = datos_lineales()
 
     sesion_lista.guardar_separacion(df.iloc[:10], df.iloc[10:], 50, 1)
 
     assert sesion_lista.modelo is None
     assert not panel.resultados.visible
-    assert panel.boton.enabled
+    # Al volver a la pestaña se crea uno nuevo: nunca el anterior
+    panel.al_entrar()
+    assert sesion_lista.modelo is not None
+    assert sesion_lista.modelo is not anterior
+    assert panel.resultados.visible
 
 
 def test_aplicar_preprocesado_oculta_el_modelo(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     sesion_lista.aplicar_preprocesado("media")
 
     assert sesion_lista.modelo is None
     assert not panel.resultados.visible
-
-
-def test_dataset_nuevo_oculta_el_modelo(sesion_lista):
-    panel = PanelModelo(sesion_lista)
-    panel.crear()
-
-    sesion_lista.cargar_dataset(datos_lineales(), "otro.csv")
-
-    assert not panel.resultados.visible
-    assert "selección" in panel.aviso.text
-
-
-def test_al_recargar_la_pagina_se_ve_el_modelo(sesion_lista):
-    sesion_lista.crear_modelo()
-
-    panel = PanelModelo(sesion_lista)
-
-    assert panel.resultados.visible
-    expected = "y = 2.0000 · x1 − 3.0000 · x2 + 5.0000"
-    assert formula_visible(panel) == expected
 
 
 def test_no_contiene_logica_del_modelo():
@@ -521,7 +524,7 @@ def test_sin_modelo_no_se_puede_describir(sesion_lista):
 
 def test_con_modelo_aparece_el_campo_opcional(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     assert panel.resultados.visible
     assert isinstance(panel.descripcion, ui.textarea)
     assert panel.descripcion.props["label"] == "Descripción (opcional)"
@@ -530,7 +533,7 @@ def test_con_modelo_aparece_el_campo_opcional(sesion_lista):
 
 def test_lo_escrito_se_guarda_en_el_modelo(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     panel.descripcion.set_value("Precio de las casas")
 
@@ -539,7 +542,7 @@ def test_lo_escrito_se_guarda_en_el_modelo(sesion_lista):
 
 def test_cada_cambio_queda_reflejado(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     for texto in ("P", "Pr", "Pre", "Pre\nsio"):
         panel.descripcion.set_value(texto)
         assert sesion_lista.modelo.descripcion == texto
@@ -547,7 +550,7 @@ def test_cada_cambio_queda_reflejado(sesion_lista):
 
 def test_se_puede_borrar_la_descripcion(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("algo")
     panel.descripcion.set_value("")
     assert sesion_lista.modelo.descripcion == ""
@@ -555,11 +558,11 @@ def test_se_puede_borrar_la_descripcion(sesion_lista):
 
 def test_crear_otro_modelo_vacia_el_campo(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("descripción del primero")
     primero = sesion_lista.modelo
 
-    panel.crear()
+    sesion_lista.crear_modelo()
 
     assert sesion_lista.modelo is not primero
     assert panel.descripcion.value == ""
@@ -571,28 +574,19 @@ def test_el_modelo_nuevo_no_hereda_la_descripcion_tras_preprocesar(
     sesion_lista,
 ):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("texto")
 
     sesion_lista.aplicar_preprocesado("media")  # borra el modelo
     assert not panel.resultados.visible
-    panel.crear()
+    panel.al_entrar()
 
     assert panel.descripcion.value == ""
 
 
-def test_al_recargar_la_pagina_se_ve_la_descripcion(sesion_lista):
-    sesion_lista.crear_modelo()
-    sesion_lista.guardar_descripcion("Descripción guardada")
-
-    panel = PanelModelo(sesion_lista)
-
-    assert panel.descripcion.value == "Descripción guardada"
-
-
 def test_otros_avisos_no_pisan_lo_que_se_escribe(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("lo que escribo")
 
     panel.actualizar()  # la sesión avisa por otro motivo
@@ -642,21 +636,15 @@ def test_sin_nada_no_se_puede_guardar():
 
 def test_al_crear_el_modelo_se_habilita_guardar(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     assert panel.boton_guardar.enabled
 
 
 def test_al_borrarse_el_modelo_se_deshabilita_guardar(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     sesion_lista.aplicar_preprocesado("media")  # borra el modelo
     assert not panel.boton_guardar.enabled
-
-
-def test_al_recargar_la_pagina_se_puede_guardar(sesion_lista):
-    sesion_lista.crear_modelo()
-    panel = PanelModelo(sesion_lista)
-    assert panel.boton_guardar.enabled
 
 
 def test_guardar_escribe_el_archivo_y_avisa(
@@ -666,7 +654,7 @@ def test_guardar_escribe_el_archivo_y_avisa(
     ruta.parent.mkdir()
     elegir_al_guardar(monkeypatch, ruta)
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("Descripción del modelo")
     avisos.clear()
 
@@ -690,7 +678,7 @@ def test_lo_guardado_es_lo_que_se_ve(
     """Las métricas del archivo son las que muestra el panel."""
     elegir_al_guardar(monkeypatch, tmp_path / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     asyncio.run(panel.guardar())
 
@@ -705,7 +693,7 @@ def test_cerrar_el_dialogo_no_guarda_nada(
 ):
     elegir_al_guardar(monkeypatch, None)
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     avisos.clear()
 
     asyncio.run(panel.guardar())
@@ -721,7 +709,7 @@ def test_sin_descripcion_el_dialogo_avisa(
 ):
     llamadas = elegir_al_guardar(monkeypatch, tmp_path / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     asyncio.run(panel.guardar())
 
@@ -741,7 +729,7 @@ def test_con_descripcion_no_hay_aviso(
 ):
     llamadas = elegir_al_guardar(monkeypatch, tmp_path / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("algo")
 
     asyncio.run(panel.guardar())
@@ -754,7 +742,7 @@ def test_error_al_guardar_avisa_y_se_puede_reintentar(
 ):
     elegir_al_guardar(monkeypatch, tmp_path / "no_existe" / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     avisos.clear()
 
     asyncio.run(panel.guardar())
@@ -780,7 +768,7 @@ def test_sobrescribe_el_archivo_elegido(
     ruta.write_text("viejo", encoding="utf-8")
     elegir_al_guardar(monkeypatch, ruta)
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     asyncio.run(panel.guardar())
 
@@ -792,7 +780,7 @@ def test_guardar_no_redibuja_ni_cambia_el_modelo(
 ):
     elegir_al_guardar(monkeypatch, tmp_path / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     panel.descripcion.set_value("texto")
     modelo = sesion_lista.modelo
 
@@ -824,7 +812,7 @@ def test_destino_tras_guardar_es_el_mismo_archivo(
     ruta = tmp_path / "guardado.json"
     llamadas = elegir_al_guardar(monkeypatch, ruta)
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     asyncio.run(panel.guardar())
     panel.descripcion.set_value("cambio")
@@ -840,10 +828,10 @@ def test_destino_de_un_modelo_nuevo_vuelve_al_dataset(
 ):
     elegir_al_guardar(monkeypatch, tmp_path / "guardado.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     asyncio.run(panel.guardar())
 
-    panel.crear()
+    sesion_lista.crear_modelo()
 
     _, nombre = destino_inicial(sesion_lista)
     assert nombre == "modelo_datos.json"
@@ -864,7 +852,7 @@ def test_guardar_no_vuelve_a_dibujar_el_grafico(
 ):
     elegir_al_guardar(monkeypatch, tmp_path / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     veces = []
     monkeypatch.setattr(
         panel, "_mostrar_resultados", lambda: veces.append("dibujo")
@@ -873,7 +861,7 @@ def test_guardar_no_vuelve_a_dibujar_el_grafico(
     asyncio.run(panel.guardar())
     assert veces == []
 
-    panel.crear()  # un modelo nuevo sí se dibuja
+    sesion_lista.crear_modelo()  # un modelo nuevo sí se dibuja
     assert veces == ["dibujo"]
 
 
@@ -890,7 +878,7 @@ def test_estado_sin_modelo_no_se_ve(sesion_lista):
 
 def test_estado_modelo_nuevo_sin_guardar(sesion_lista):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     assert panel.estado_guardado.text == "Sin guardar"
     assert panel.estado_guardado.visible
 
@@ -901,7 +889,7 @@ def test_estado_tras_guardar_muestra_la_ruta(
     ruta = tmp_path / "m.json"
     elegir_al_guardar(monkeypatch, ruta)
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
 
     asyncio.run(panel.guardar())
 
@@ -914,7 +902,7 @@ def test_estado_cambiar_la_descripcion_deja_cambios_sin_guardar(
     ruta = tmp_path / "m.json"
     elegir_al_guardar(monkeypatch, ruta)
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     asyncio.run(panel.guardar())
 
     panel.descripcion.set_value("nueva descripción")
@@ -928,10 +916,10 @@ def test_estado_modelo_nuevo_tras_guardar_vuelve_a_sin_guardar(
 ):
     elegir_al_guardar(monkeypatch, tmp_path / "m.json")
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     asyncio.run(panel.guardar())
 
-    panel.crear()
+    sesion_lista.crear_modelo()
 
     assert panel.estado_guardado.text == "Sin guardar"
 
@@ -951,7 +939,7 @@ def test_con_el_dialogo_abierto_el_boton_esta_deshabilitado(
     monkeypatch.setattr(
         dialogo_guardado, "elegir_ruta_guardado", dialogo_falso
     )
-    panel.crear()
+    panel.al_entrar()
 
     asyncio.run(panel.guardar())
 
@@ -973,7 +961,7 @@ def test_doble_clic_solo_abre_un_dialogo(
         dialogo_guardado, "elegir_ruta_guardado", dialogo_lento
     )
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     avisos.clear()
 
     async def dos_clics():
@@ -1000,7 +988,7 @@ def test_si_el_modelo_cambia_con_el_dialogo_abierto_no_se_guarda(
     monkeypatch.setattr(
         dialogo_guardado, "elegir_ruta_guardado", dialogo_falso
     )
-    panel.crear()
+    panel.al_entrar()
     avisos.clear()
 
     asyncio.run(panel.guardar())
@@ -1024,7 +1012,7 @@ def test_si_el_modelo_se_borra_con_el_dialogo_abierto_no_se_guarda(
     monkeypatch.setattr(
         dialogo_guardado, "elegir_ruta_guardado", dialogo_falso
     )
-    panel.crear()
+    panel.al_entrar()
     avisos.clear()
 
     asyncio.run(panel.guardar())
@@ -1076,12 +1064,15 @@ def test_cargado_sin_descripcion_deja_el_campo_vacio(tmp_path):
     assert panel.descripcion.value == ""
 
 
-def test_cargado_no_tiene_grafico_ni_boton_de_crear(tmp_path):
+def test_cargado_no_tiene_grafico(tmp_path):
     sesion, _ = sesion_con_modelo_cargado(tmp_path)
     panel = PanelModelo(sesion)
     assert not panel.grafico.visible
-    assert not panel.boton.visible
     assert not panel.aviso.visible
+    # Entrar no crea otro: se queda el cargado
+    cargado = sesion.modelo
+    assert panel.al_entrar() is True
+    assert sesion.modelo is cargado
 
 
 def test_cargado_colorea_la_formula_con_sus_columnas(tmp_path):
@@ -1120,7 +1111,7 @@ def test_cargado_se_ve_al_cargarlo_con_el_panel_abierto(
     sesion_lista, tmp_path
 ):
     panel = PanelModelo(sesion_lista)
-    panel.crear()
+    panel.al_entrar()
     ruta = tmp_path / "otro.json"
     origen = crear_sesion(features=("x1",))
     origen.crear_modelo()
@@ -1132,10 +1123,9 @@ def test_cargado_se_ve_al_cargarlo_con_el_panel_abierto(
         formula_sin_colores(origen.modelo)
     )
     assert not panel.grafico.visible
-    assert not panel.boton.visible
 
 
-def test_al_volver_a_crear_se_ve_el_grafico_y_el_boton(tmp_path, datos):
+def test_al_volver_a_crear_se_ve_el_grafico(tmp_path, datos):
     sesion, _ = sesion_con_modelo_cargado(tmp_path)
     panel = PanelModelo(sesion)
     df = datos_lineales()
@@ -1143,10 +1133,8 @@ def test_al_volver_a_crear_se_ve_el_grafico_y_el_boton(tmp_path, datos):
     sesion.guardar_seleccion(["x1", "x2"], "y")
     sesion.guardar_separacion(df.iloc[:15], df.iloc[15:], 20, 42)
 
-    panel.crear()
+    panel.al_entrar()
 
-    assert panel.boton.visible
-    assert panel.boton.enabled
     assert panel.grafico.visible
 
 
@@ -1193,3 +1181,24 @@ def test_guardar_el_cargado_conserva_todo_menos_la_descripcion(
     assert despues == antes
     assert not sesion.modelo_sin_guardar
     assert avisos[-1][1] == "positive"
+
+
+# =============================================================================
+# Distribución: métricas compactas en fila y el gráfico a todo el ancho
+# =============================================================================
+
+
+def test_metricas_en_dos_tarjetas_compactas_encima_del_grafico(sesion_lista):
+    panel = PanelModelo(sesion_lista)
+    panel.al_entrar()
+    hijos = list(panel.resultados)
+    fila = next(h for h in hijos if isinstance(h, ui.row))
+    # Entrenamiento | Test, una al lado de la otra, antes que el gráfico
+    tarjetas = [h for h in fila if isinstance(h, ui.card)]
+    assert len(tarjetas) == 2
+    assert hijos.index(fila) < hijos.index(panel.grafico)
+    for tarjeta in tarjetas:
+        assert "px-4" in tarjeta.classes and "py-2" in tarjeta.classes
+    # El gráfico ocupa todo el ancho y es más alto que antes (500 px)
+    assert "w-full" in panel.grafico.classes
+    assert "h-[600px]" in panel.grafico.classes

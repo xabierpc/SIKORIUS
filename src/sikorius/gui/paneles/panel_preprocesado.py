@@ -12,7 +12,6 @@ muestra el resultado.
 from nicegui import ui
 
 from sikorius.dominio.errores import (
-    AvisoPreprocesado,
     ErrorPreprocesado,
 )
 from sikorius.dominio.preprocesado import (
@@ -24,7 +23,6 @@ from sikorius.dominio.preprocesado import (
 )
 from sikorius.gui.avisos import (
     notificar_aviso,
-    notificar_error,
     notificar_exito,
 )
 from sikorius.gui.paneles.base import Panel
@@ -62,9 +60,17 @@ class PanelPreprocesado(Panel):
 
     Solo está disponible cuando hay selección de columnas y separación en
     entrenamiento y test.
+
+    Args:
+        sesion: Sesión de trabajo.
+        avanzar: Función que recibe el nombre de esta etapa
+            ("preprocesado") y lleva a la siguiente. Se llama solo si
+            aplicar sale bien. Sin ella (por ejemplo, en los tests) el
+            panel no navega.
     """
 
-    def __init__(self, sesion):
+    def __init__(self, sesion, avanzar=None):
+        self._avanzar = avanzar
         with ui.card().classes("w-full"):
             ui.label("Preprocesado").classes("text-lg font-semibold")
             self.aviso = ui.label("").classes("text-sm")
@@ -94,7 +100,7 @@ class PanelPreprocesado(Panel):
                 self.constante = ui.number("Valor constante").classes("w-48")
                 self.boton = ui.button(
                     "Aplicar preprocesado", on_click=self.aplicar
-                )
+                ).props("icon-right=arrow_forward")
             self.aplicado = ui.label("").classes("text-sm text-secondary")
 
         self.estrategia.on_value_change(self._actualizar_constante)
@@ -188,29 +194,36 @@ class PanelPreprocesado(Panel):
         else:
             self.aviso.set_text(
                 "No hay valores inexistentes en las columnas seleccionadas. "
-                "Puedes continuar sin preprocesar."
+                "No hay nada que tratar: puedes ir directamente a Modelo."
             )
             self.aviso.classes(replace="text-sm text-positive")
             self.controles.set_visibility(False)
         self._mostrar_aplicado()
 
     def aplicar(self):
-        """Aplica la estrategia elegida y crea el modelo. Si el
-        preprocesado falla, la sesión no cambia y se puede volver a intentar
-        con otras opciones."""
+        """Aplica la estrategia elegida, crea el modelo y, si todo sale
+        bien, pasa a la etapa siguiente.
+
+        Si el preprocesado falla, la sesión no cambia y se puede volver a
+        intentar con otras opciones. Si falla el modelo, el preprocesado se
+        conserva. En los dos casos se avisa y no se avanza.
+
+        Returns:
+            True si se ha aplicado y creado el modelo.
+        """
         try:
             resumen, error_modelo = self.sesion.preprocesar_y_crear_modelo(
                 self.estrategia.value, self.constante.value
             )
-        except AvisoPreprocesado as aviso:
-            notificar_aviso(aviso)
-            return
         except ErrorPreprocesado as error:
-            notificar_error(error)
-            return
+            # Incluye AvisoPreprocesado (no quedarían filas, por ejemplo)
+            notificar_aviso(error)
+            return False
         notificar_exito(texto_resumen(resumen))
-        # Si el modelo no se puede crear, el preprocesado se conserva
         if error_modelo is not None:
-            notificar_error(error_modelo)
-        else:
-            notificar_exito("Modelo creado correctamente.")
+            notificar_aviso(error_modelo)
+            return False
+        notificar_exito("Modelo creado correctamente.")
+        if self._avanzar is not None:
+            self._avanzar("preprocesado")
+        return True

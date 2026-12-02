@@ -1,6 +1,13 @@
 """Tests del guardado (#21, tarea #138) y la carga (#24) del modelo en JSON.
 
 uv run pytest tests/datos/test_persistencia.py -v
+
+Que guardar y cargar es la identidad (con cualquier modelo, descripción,
+métricas NaN o infinitas, carpetas con espacios, tildes y ñ, con y sin
+extensión y sobrescribiendo) y ruta_con_extension los prueban las
+propiedades de tests/propiedades/test_propiedades.py. Aquí quedan la
+estructura exacta del archivo, lo que no se guarda, los permisos y los
+errores.
 """
 
 import json
@@ -12,19 +19,14 @@ import pandas as pd
 import pytest
 
 from sikorius.datos.persistencia import (
-    EXTENSION,
-    FORMATO,
-    VERSION_FORMATO,
     cargar_modelo,
     guardar_modelo,
     modelo_a_diccionario,
-    ruta_con_extension,
 )
 from sikorius.dominio.errores import ErrorPersistencia, ErrorSikorius
 from sikorius.dominio.modelo import (
     ModeloLineal,
     entrenar_modelo,
-    formula_texto,
     metricas_modelo,
 )
 
@@ -85,24 +87,6 @@ def metricas_fijas():
 # =============================================================================
 
 
-def test_guarda_toda_la_informacion(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    ruta = guardar_modelo(modelo, metricas, tmp_path / "modelo.json")
-    datos = leer_json(ruta)
-
-    assert datos["formato"] == FORMATO
-    assert datos["version_formato"] == VERSION_FORMATO
-    assert datos["descripcion"] == "Predice y a partir de x1 y x2."
-    assert datos["formula"] == formula_texto(modelo)
-    assert datos["modelo"] == {
-        "features": ["x1", "x2"],
-        "target": "y",
-        "coeficientes": list(modelo.coeficientes),
-        "termino_independiente": modelo.termino_independiente,
-    }
-    assert datos["metricas"] == metricas
-
-
 def test_estructura_exacta_de_la_historia_20(entrenado, tmp_path):
     """Sin campos de más ni de menos respecto al formato documentado."""
     modelo, metricas, _, _ = entrenado
@@ -124,90 +108,6 @@ def test_estructura_exacta_de_la_historia_20(entrenado, tmp_path):
     assert set(datos["metricas"]) == {"entrenamiento", "test"}
     for conjunto in ("entrenamiento", "test"):
         assert set(datos["metricas"][conjunto]) == {"r2", "ecm"}
-
-
-def test_coeficientes_sin_perdida_de_precision(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    assert tuple(datos["modelo"]["coeficientes"]) == modelo.coeficientes
-    assert (
-        datos["modelo"]["termino_independiente"]
-        == modelo.termino_independiente
-    )
-
-
-def test_con_lo_guardado_se_predice_igual(entrenado, tmp_path):
-    """El archivo basta para predecir sin el dataset original."""
-    modelo, metricas, _, test = entrenado
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    reconstruido = ModeloLineal(**datos["modelo"])
-    assert np.array_equal(reconstruido.predecir(test), modelo.predecir(test))
-
-
-def test_descripcion_vacia(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    modelo.descripcion = ""
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    assert datos["descripcion"] == ""
-
-
-def test_descripcion_none_se_guarda_vacia(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    modelo.descripcion = None
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    assert datos["descripcion"] == ""
-
-
-def test_descripcion_con_tildes_saltos_y_comillas(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    modelo.descripcion = 'Año 2026: "pequeño" modelo.\nSegunda línea, ñ.'
-    ruta = guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    assert leer_json(ruta)["descripcion"] == modelo.descripcion
-    # ensure_ascii=False: las tildes se ven tal cual en el archivo
-    assert "pequeño" in ruta.read_text(encoding="utf-8")
-
-
-def test_regresion_simple(tmp_path):
-    entrenamiento = pd.DataFrame({"x": [1.0, 2.0, 3.0], "y": [3.0, 5.0, 7.0]})
-    modelo = entrenar_modelo(entrenamiento, ["x"], "y")
-    metricas = metricas_modelo(modelo, entrenamiento, entrenamiento)
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    assert datos["modelo"]["features"] == ["x"]
-    assert datos["formula"] == "y = 2.0000 * x + 1.0000"
-
-
-def test_columnas_con_nombres_raros(tmp_path):
-    entrenamiento = pd.DataFrame(
-        {"tamaño (m²)": [1.0, 2.0, 3.0], "precio €": [3.0, 5.0, 7.0]}
-    )
-    modelo = entrenar_modelo(entrenamiento, ["tamaño (m²)"], "precio €")
-    metricas = metricas_modelo(modelo, entrenamiento, entrenamiento)
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    assert datos["modelo"]["features"] == ["tamaño (m²)"]
-    assert datos["modelo"]["target"] == "precio €"
-
-
-@pytest.mark.parametrize(
-    "valor", [float("nan"), float("inf"), float("-inf"), np.nan]
-)
-def test_metricas_no_finitas_se_guardan_como_null(entrenado, tmp_path, valor):
-    """R² vale NaN si el test tiene la salida constante, por ejemplo."""
-    modelo, _, _, _ = entrenado
-    metricas = metricas_fijas()
-    metricas["test"]["r2"] = valor
-    ruta = guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    texto = ruta.read_text(encoding="utf-8")
-    assert "NaN" not in texto
-    assert "Infinity" not in texto
-    assert leer_json(ruta)["metricas"]["test"]["r2"] is None
-
-
-def test_metrica_none_se_guarda_como_null(entrenado, tmp_path):
-    modelo, _, _, _ = entrenado
-    metricas = metricas_fijas()
-    metricas["entrenamiento"]["ecm"] = None
-    datos = leer_json(guardar_modelo(modelo, metricas, tmp_path / "m.json"))
-    assert datos["metricas"]["entrenamiento"]["ecm"] is None
 
 
 def test_metricas_de_numpy_se_guardan_como_float(entrenado, tmp_path):
@@ -301,55 +201,12 @@ def test_no_modifica_modelo_ni_metricas(entrenado, tmp_path):
 # =============================================================================
 
 
-@pytest.mark.parametrize(
-    "carpeta",
-    ["con espacios", "canción", "año ñoño", "Mis modelos/sub carpeta"],
-)
-def test_rutas_con_espacios_tildes_y_enie(entrenado, tmp_path, carpeta):
-    modelo, metricas, _, _ = entrenado
-    destino = tmp_path / carpeta
-    destino.mkdir(parents=True)
-    ruta = guardar_modelo(modelo, metricas, destino / "Mi módelo ñ.json")
-    assert ruta.exists()
-    assert leer_json(ruta)["modelo"]["target"] == "y"
-
-
-def test_acepta_ruta_como_texto(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    ruta = guardar_modelo(modelo, metricas, str(tmp_path / "m.json"))
-    assert ruta == tmp_path / "m.json"
-    assert ruta.exists()
-
-
 def test_devuelve_ruta_absoluta(entrenado, tmp_path, monkeypatch):
     modelo, metricas, _, _ = entrenado
     monkeypatch.chdir(tmp_path)
     ruta = guardar_modelo(modelo, metricas, "relativo.json")
     assert ruta.is_absolute()
     assert ruta == tmp_path / "relativo.json"
-
-
-def test_no_anade_extension_por_su_cuenta(entrenado, tmp_path):
-    """Añadirla es cosa de ruta_con_extension, que usa el diálogo."""
-    modelo, metricas, _, _ = entrenado
-    ruta = guardar_modelo(modelo, metricas, tmp_path / "sin_extension")
-    assert ruta.name == "sin_extension"
-    assert leer_json(ruta)["formato"] == FORMATO
-
-
-def test_sobrescribe_archivo_existente(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    ruta = tmp_path / "m.json"
-    ruta.write_text("contenido viejo", encoding="utf-8")
-    guardar_modelo(modelo, metricas, ruta)
-    assert leer_json(ruta)["formato"] == FORMATO
-
-
-def test_no_deja_temporales(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    assert [p.name for p in tmp_path.iterdir()] == ["m.json"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="permisos POSIX")
@@ -372,40 +229,6 @@ def test_sobrescribir_conserva_permisos(entrenado, tmp_path):
     ruta.chmod(0o640)
     guardar_modelo(modelo, metricas, ruta)
     assert ruta.stat().st_mode & 0o777 == 0o640
-
-
-# =============================================================================
-# ruta_con_extension
-# =============================================================================
-
-
-@pytest.mark.parametrize(
-    ("entrada", "esperado"),
-    [
-        ("modelo", "modelo.json"),
-        ("modelo.json", "modelo.json"),
-        ("modelo.JSON", "modelo.JSON"),
-        ("modelo.Json", "modelo.Json"),
-        ("modelo.v2", "modelo.v2.json"),
-        ("modelo.txt", "modelo.txt.json"),
-        ("mi modelo ñ", "mi modelo ñ.json"),
-        (".json", ".json.json"),
-    ],
-)
-def test_ruta_con_extension(tmp_path, entrada, esperado):
-    assert ruta_con_extension(tmp_path / entrada) == tmp_path / esperado
-
-
-def test_ruta_con_extension_conserva_carpeta():
-    resultado = ruta_con_extension("carpeta con espacios/canción/modelo")
-    assert resultado.parent.name == "canción"
-    assert resultado.name == "modelo" + EXTENSION
-
-
-def test_ruta_con_extension_acepta_texto():
-    assert ruta_con_extension("a/b") == ruta_con_extension(
-        ruta_con_extension("a/b")
-    )
 
 
 # =============================================================================
@@ -558,65 +381,6 @@ def test_diccionario_usa_listas_y_floats(entrenado):
 # =============================================================================
 
 
-def test_guardar_y_cargar_conserva_toda_la_informacion(entrenado, tmp_path):
-    modelo, metricas, entrenamiento, test = entrenado
-    ruta = guardar_modelo(modelo, metricas, tmp_path / "modelo ñ.json")
-
-    cargado, metricas_cargadas = cargar_modelo(ruta)
-
-    assert cargado.features == modelo.features
-    assert cargado.target == modelo.target
-    assert cargado.coeficientes == modelo.coeficientes
-    assert cargado.termino_independiente == modelo.termino_independiente
-    assert cargado.descripcion == modelo.descripcion
-    assert metricas_cargadas == metricas
-    np.testing.assert_array_equal(
-        cargado.predecir(test), modelo.predecir(test)
-    )
-
-
-def test_cargar_con_descripcion_vacia(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    modelo.descripcion = ""
-    cargado, _ = cargar_modelo(
-        guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    )
-    assert cargado.descripcion == ""
-
-
-def test_cambiar_la_descripcion_y_volver_a_guardar(entrenado, tmp_path):
-    modelo, metricas, _, _ = entrenado
-    ruta = guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    cargado, metricas_cargadas = cargar_modelo(ruta)
-    cargado.descripcion = "Nueva descripción"
-    guardar_modelo(cargado, metricas_cargadas, ruta)
-
-    otra_vez, metricas_otra_vez = cargar_modelo(ruta)
-    assert otra_vez.descripcion == "Nueva descripción"
-    assert otra_vez.coeficientes == modelo.coeficientes
-    assert otra_vez.features == modelo.features
-    assert metricas_otra_vez == metricas
-
-
-def test_cargar_metricas_no_calculables(entrenado, tmp_path):
-    modelo, _, _, _ = entrenado
-    metricas = {
-        "entrenamiento": {"r2": 0.9, "ecm": 1.0},
-        "test": {"r2": float("nan"), "ecm": 2.0},
-    }
-    _, cargadas = cargar_modelo(
-        guardar_modelo(modelo, metricas, tmp_path / "m.json")
-    )
-    assert np.isnan(cargadas["test"]["r2"])
-
-
-def test_cargar_columnas_con_nombre_numerico(tmp_path):
-    modelo = ModeloLineal((2020, 2021), "y", (1.0, 2.0), 3.0)
-    ruta = guardar_modelo(modelo, metricas_fijas(), tmp_path / "m.json")
-    cargado, _ = cargar_modelo(ruta)
-    assert cargado.features == (2020, 2021)
-
-
 @pytest.mark.parametrize(
     ("contenido", "mensaje"),
     [
@@ -671,3 +435,65 @@ def test_cargar_sin_metricas(entrenado, tmp_path):
 def test_cargar_archivo_que_no_existe(tmp_path):
     with pytest.raises(ErrorPersistencia, match="no existe"):
         cargar_modelo(tmp_path / "nada.json")
+
+
+def test_cargar_una_carpeta_no_se_puede_leer(tmp_path):
+    carpeta = tmp_path / "carpeta.json"
+    carpeta.mkdir()
+    with pytest.raises(ErrorPersistencia, match="No se puede leer"):
+        cargar_modelo(carpeta)
+
+
+def test_cargar_un_archivo_que_no_es_utf8(tmp_path):
+    ruta = tmp_path / "latin1.json"
+    ruta.write_bytes('{"descripcion": "año"}'.encode("latin-1"))
+    with pytest.raises(ErrorPersistencia, match="No se puede leer"):
+        cargar_modelo(ruta)
+
+
+@pytest.mark.parametrize("descripcion", [None, 7, ["a"], {"a": 1}])
+def test_cargar_descripcion_que_no_es_texto(entrenado, tmp_path, descripcion):
+    modelo, metricas, _, _ = entrenado
+    ruta = guardar_modelo(modelo, metricas, tmp_path / "m.json")
+    datos = leer_json(ruta)
+    datos["descripcion"] = descripcion
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    with pytest.raises(ErrorPersistencia, match="descripción"):
+        cargar_modelo(ruta)
+
+
+def test_cargar_sin_descripcion_la_deja_vacia(entrenado, tmp_path):
+    modelo, metricas, _, _ = entrenado
+    ruta = guardar_modelo(modelo, metricas, tmp_path / "m.json")
+    datos = leer_json(ruta)
+    del datos["descripcion"]
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    cargado, _ = cargar_modelo(ruta)
+    assert cargado.descripcion == ""
+
+
+@pytest.mark.parametrize(
+    ("cambiar", "mensaje"),
+    [
+        (lambda d: d.pop("metricas"), "faltan las métricas"),
+        (lambda d: d.update(metricas=[1, 2]), "faltan las métricas"),
+        (lambda d: d["metricas"].pop("test"), "conjunto de test"),
+        (
+            lambda d: d["metricas"].update(entrenamiento=0.5),
+            "conjunto de entrenamiento",
+        ),
+        (lambda d: d["metricas"]["test"].update(r2="0.5"), "no es un número"),
+        (lambda d: d["metricas"]["test"].update(ecm=True), "no es un número"),
+        (lambda d: d["metricas"]["test"].update(r2=[1]), "no es un número"),
+    ],
+)
+def test_cargar_metricas_que_faltan_o_no_son_numero(
+    entrenado, tmp_path, cambiar, mensaje
+):
+    modelo, metricas, _, _ = entrenado
+    ruta = guardar_modelo(modelo, metricas, tmp_path / "m.json")
+    datos = leer_json(ruta)
+    cambiar(datos)
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    with pytest.raises(ErrorPersistencia, match=mensaje):
+        cargar_modelo(ruta)

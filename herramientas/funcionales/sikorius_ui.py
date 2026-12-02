@@ -258,6 +258,13 @@ class Sikorius:
             nombres.append(" ".join(pestana.text_content().split()))
         return nombres
 
+    def pestana_actual(self):
+        """Nombre de la pestaña que se está viendo."""
+        for pestana in self.visibles(self.pagina.get_by_role("tab")):
+            if pestana.get_attribute("aria-selected") == "true":
+                return " ".join(pestana.text_content().split())
+        return None
+
     def pestana(self, nombre):
         """Va a una pestaña ("Inicio", "Datos", "Modelo"...)."""
         pestanas = self.visibles(
@@ -374,8 +381,8 @@ class Sikorius:
         if not self.hay_boton("Subir dataset") and not self.hay_boton(
             "Cargar otro"
         ):
-            if "Datos" in self.pestanas():
-                self.pestana("Datos")
+            if PESTANA_DATOS in self.pestanas():
+                self.pestana(PESTANA_DATOS)
             else:
                 self.pestana("Inicio")
         if self.hay_boton("Subir dataset"):
@@ -416,18 +423,18 @@ class Sikorius:
     # --- Pestaña Datos ---
 
     def ruta(self):
-        self.pestana("Datos")
+        self.pestana(PESTANA_DATOS)
         return self.pagina.locator(".font-mono").first.inner_text().strip()
 
     def resumen(self):
-        self.pestana("Datos")
+        self.pestana(PESTANA_DATOS)
         resumen = self.pagina.get_by_text(
             re.compile(r"^\d+ filas y \d+ columnas$")
         )
         return resumen.first.inner_text().strip()
 
     def columnas_tabla(self):
-        self.pestana("Datos")
+        self.pestana(PESTANA_DATOS)
         cabeceras = self.pagina.get_by_role("columnheader")
         nombres = []
         for cabecera in self.visibles(cabeceras):
@@ -444,7 +451,7 @@ class Sikorius:
 
     def opciones(self, selector):
         """Opciones que ofrece un desplegable."""
-        self.pestana("Variables y separacion")
+        self.pestana(PESTANA_DATOS)
         self.pagina.get_by_role("combobox", name=selector).click()
         self.pagina.wait_for_timeout(400)
         nombres = []
@@ -456,7 +463,7 @@ class Sikorius:
 
     def marcadas(self, selector):
         """Opciones marcadas en un desplegable."""
-        self.pestana("Variables y separacion")
+        self.pestana(PESTANA_DATOS)
         self.pagina.get_by_role("combobox", name=selector).click()
         self.pagina.wait_for_timeout(400)
         nombres = []
@@ -469,7 +476,7 @@ class Sikorius:
 
     def marcar(self, selector, opciones):
         """Deja marcadas exactamente esas opciones en el desplegable."""
-        self.pestana("Variables y separacion")
+        self.pestana(PESTANA_DATOS)
         self.pagina.get_by_role("combobox", name=selector).click()
         self.pagina.wait_for_timeout(400)
         for opcion in self.visibles(self.pagina.get_by_role("option")):
@@ -483,7 +490,7 @@ class Sikorius:
 
     def elegir(self, selector, opcion):
         """Elige una opción de un desplegable simple."""
-        self.pestana("Variables y separacion")
+        self.pestana(PESTANA_DATOS)
         self.pagina.get_by_role("combobox", name=selector).click()
         self.pagina.wait_for_timeout(400)
         candidatas = self.visibles(
@@ -499,23 +506,38 @@ class Sikorius:
         self.esperar()
 
     def seleccionar(self, entradas, salida, confirmar=True):
-        """Elige las columnas del modelo y las confirma (PR-3)."""
+        """Elige las columnas del modelo (PR-3) y, si se pide, pulsa
+        "Confirmar y separar", que también separa con el porcentaje y la
+        semilla que haya en los campos (20 % y 42 por defecto).
+
+        Si sale bien, la aplicación pasa sola a "Preprocesado" (o a
+        "Modelo" si no hay valores que tratar).
+        """
         self.marcar(FEATURES, list(entradas))
         self.elegir(TARGET, salida)
         if confirmar:
-            self.pulsar_y_esperar_mensaje("Confirmar selección")
+            self.aplicar_datos()
+
+    def aplicar_datos(self):
+        """Pulsa "Confirmar y separar" en "Datos y separacion"."""
+        self.pestana(PESTANA_DATOS)
+        self.pulsar_y_esperar_mensaje(BOTON_DATOS)
 
     def separar(self, porcentaje="20", semilla="42"):
-        """Separa en entrenamiento y test (PR-4, por defecto 20 % y 42)."""
-        self.pestana("Variables y separacion")
+        """Separa en entrenamiento y test (PR-4, por defecto 20 % y 42).
+
+        Escribe los valores y pulsa "Confirmar y separar": las columnas
+        tienen que estar ya elegidas en los selectores.
+        """
+        self.pestana(PESTANA_DATOS)
         if porcentaje is not None:
             self.escribir("Porcentaje de test (%)", porcentaje)
         if semilla is not None:
             self.escribir("Semilla", semilla)
-        self.pulsar_y_esperar_mensaje("Separar datos")
+        self.pulsar_y_esperar_mensaje(BOTON_DATOS)
 
     def resultado_separacion(self):
-        self.pestana("Variables y separacion")
+        self.pestana(PESTANA_DATOS)
         texto = self.pagina.get_by_text(
             re.compile(r"^Entrenamiento: \d+ filas \| Test: \d+ filas$")
         )
@@ -550,14 +572,9 @@ class Sikorius:
     # --- Modelo ---
 
     def puede_crear_modelo(self):
-        """True si se puede pulsar "Crear modelo" (pestaña visible y botón
-        habilitado)."""
-        if "Modelo" not in self.pestanas():
-            return False
-        self.pestana("Modelo")
-        if not self.hay_boton("Crear modelo"):
-            return False
-        return self.habilitado("Crear modelo")
+        """True si ya se puede crear el modelo: la pestaña "Modelo" está
+        abierta (al entrar se crea solo)."""
+        return "Modelo" in self.pestanas()
 
     def hay_modelo(self):
         """True si se ve un modelo: fórmula y métricas en "Modelo"."""
@@ -566,14 +583,25 @@ class Sikorius:
         return self.formula() != ""
 
     def crear_modelo(self):
+        """Va a "Modelo", donde el modelo se crea solo si falta."""
+        avisos = len(self.mensajes("aviso"))
         self.pestana("Modelo")
-        self.pulsar_y_esperar_mensaje("Crear modelo")
+        esperado = 0
+        while esperado < ESPERA_MAXIMA and self.formula() == "":
+            if len(self.mensajes("aviso")) > avisos:
+                break  # no se ha podido crear: la aplicación avisa
+            self.pagina.wait_for_timeout(INTERVALO)
+            esperado = esperado + INTERVALO
+        self.esperar()
 
     def modelo_lineal(self):
-        """Crea el modelo exacto de lineal.csv: y = 2·x1 − 3·x2 + 5."""
+        """Crea el modelo exacto de lineal.csv: y = 2·x1 − 3·x2 + 5.
+
+        Sin valores inexistentes, "Confirmar y separar" lleva directamente
+        a "Modelo" y el modelo se crea al entrar.
+        """
         self.cargar("lineal.csv", ["pruebas"])
         self.seleccionar(["x1", "x2"], "y")
-        self.separar()
         self.crear_modelo()
 
     def formula(self):
@@ -683,13 +711,6 @@ class Sikorius:
         self.elegir_archivo(archivo)
         self.capturar("cargar_modelo")
 
-    def asegurar_modelo_guardado(self, nombre, descripcion=""):
-        """Crea y guarda el modelo de lineal.csv si el archivo no existe."""
-        self.modelo_lineal()
-        if descripcion:
-            self.escribir_descripcion(descripcion)
-        self.guardar_modelo(nombre)
-
     # --- Predicción ---
 
     def tarjeta_prediccion(self):
@@ -734,6 +755,10 @@ class Sikorius:
         return visibles[0].inner_text().strip()
 
 
+# Pestaña y botón de la etapa que junta los datos, las columnas y la
+# separación
+PESTANA_DATOS = "Datos y separacion"
+BOTON_DATOS = "Confirmar y separar"
 FEATURES = "Features (selección múltiple)"
 TARGET = "Target (columna de salida)"
 
@@ -762,4 +787,3 @@ E2 = "housing_median_age"
 S = "median_house_value"
 C_NAN = "total_bedrooms"
 N_NAN = 207
-C_TXT = "ocean_proximity"
