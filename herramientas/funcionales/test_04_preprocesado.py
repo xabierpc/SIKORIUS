@@ -43,10 +43,12 @@ def test_cp35_deteccion(d1):
 
 
 def test_cp36_sin_nulos(d1):
-    """CP-36. Sin valores inexistentes se puede continuar."""
+    """CP-36. Sin valores inexistentes se salta "Preprocesado": se va
+    directo a "Modelo", aunque "Preprocesado" se puede abrir a mano."""
     d1.cargar_d1()
     d1.seleccionar([E1], S)
-    d1.separar()
+    assert d1.pestana_actual() == "Modelo"
+    assert d1.hay_modelo()
     d1.pestana("Preprocesado")
     assert "No hay valores inexistentes" in d1.texto()
     assert d1.puede_crear_modelo()

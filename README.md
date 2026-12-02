@@ -66,7 +66,7 @@ La aplicación acepta estos archivos:
 
 Además:
 
-- Las columnas de entrada y de salida del modelo deben ser **numéricas**. El archivo puede tener otras columnas (texto, fechas…): se ven en la tabla y aparecen en los selectores, pero si se eligen, al pulsar **Confirmar selección** la aplicación avisa de que no son numéricas.
+- Las columnas de entrada y de salida del modelo deben ser **numéricas**. El archivo puede tener otras columnas (texto, fechas…): se ven en la tabla y aparecen en los selectores, pero si se eligen, al pulsar **Confirmar y separar** la aplicación avisa de que no son numéricas.
 - Puede haber **valores inexistentes** (celdas vacías). No hace falta quitarlos antes: la aplicación los detecta y permite tratarlos en el paso de preprocesado.
 - Hacen falta al menos 5 filas para separar los datos en entrenamiento y test.
 
@@ -86,18 +86,19 @@ superficie,habitaciones,ciudad,precio
 
 ## Guía de uso
 
-La aplicación se divide en pestañas que se abren a medida que se completa cada paso. El botón **Continuar** de la barra superior lleva al paso siguiente cuando el actual está completo, y las pestañas sirven para volver atrás. Cambiar un paso borra los que van detrás (por ejemplo, elegir otras columnas obliga a separar los datos otra vez).
+La aplicación se divide en pestañas que se abren a medida que se completa cada paso; la que estás viendo se marca con fondo de color. El último botón de cada pestaña (con una flecha →) aplica lo que hay en ella y, si todo es correcto, te lleva a la siguiente; si algo no es válido, aparece un aviso y te quedas en la misma pestaña. Las pestañas sirven para ir a cualquier paso ya abierto. Cambiar un paso borra los que van detrás (por ejemplo, elegir otras columnas obliga a separar los datos otra vez, y el modelo se vuelve a crear).
 
-1. **Inicio.** Pulsa **Subir dataset** y elige el archivo en el explorador, que se abre en tu carpeta personal, o **Cargar modelo** para abrir un modelo guardado (paso 7).
-2. **Datos.** Se ven la ruta del archivo, el número de filas y columnas y la tabla. Con **Cargar otro** se cambia de dataset.
-3. **Variables y separacion.**
-   - En **Columnas del modelo**, elige una o varias columnas en **Features (selección múltiple)** y una en **Target (columna de salida)**, y pulsa **Confirmar selección**.
-   - En **Entrenamiento y test**, escribe el **Porcentaje de test (%)** (entre 1 y 99) y la **Semilla** (un entero, 0 o mayor), y pulsa **Separar datos**. Con la misma semilla, la separación sale siempre igual.
-4. **Preprocesado.** La tabla muestra cuántos valores inexistentes tiene cada columna elegida en entrenamiento y en test. Elige la **Estrategia de tratamiento** (eliminar filas, o rellenar con la media, la mediana o un **Valor constante**) y pulsa **Aplicar preprocesado**. La media y la mediana se calculan solo con los datos de entrenamiento. Al aplicarlo se crea el modelo.
-5. **Modelo.** Se ven la fórmula, las métricas R² y ECM de entrenamiento y test y el gráfico del ajuste: en regresión simple, los puntos y la recta; en múltiple, el valor real frente al predicho. El botón **Crear modelo** vuelve a crearlo si hace falta. En **Descripción (opcional)** se puede explicar para qué es el modelo.
-6. **Guardar modelo.** Pulsa **Guardar modelo**, elige la carpeta, escribe el **Nombre del archivo** y pulsa **Guardar**. La extensión `.json` se añade sola. El archivo guarda la fórmula, los coeficientes, las columnas, las métricas y la descripción, pero **no los datos** ni los gráficos.
-7. **Cargar modelo.** En **Inicio**, pulsa **Cargar modelo** y elige un archivo `.json` guardado con SIKORIUS. Se abre directamente la pestaña **Modelo** con su fórmula, métricas y descripción (sin gráfico, porque los datos no se guardan). Si el modelo actual tiene cambios sin guardar, la aplicación pide confirmación antes de sustituirlo.
-8. **Prediccion.** En la pestaña **Modelo**, escribe un valor para cada columna de entrada (se admite punto o coma decimal) y pulsa **Realizar predicción** o `Intro`. El resultado aparece como `<salida> = <valor>`.
+1. **Inicio.** Pulsa **Subir dataset** y elige el archivo en el explorador, que se abre en tu carpeta personal, o **Cargar modelo** para abrir un modelo guardado (paso 6). La animación del logo solo se ve la primera vez que abres la aplicación.
+2. **Datos y separacion.**
+   - Arriba, en el desplegable **Datos** (abierto al principio, se puede plegar), se ven la ruta del archivo, el número de filas y columnas y la tabla. Con **Cargar otro** se cambia de dataset.
+   - En **Columnas del modelo**, elige una o varias columnas en **Features (selección múltiple)** y una en **Target (columna de salida)**.
+   - En **Entrenamiento y test**, escribe el **Porcentaje de test (%)** (entre 1 y 99) y la **Semilla** (un entero, 0 o mayor). Con la misma semilla, la separación sale siempre igual.
+   - Pulsa **Confirmar y separar**. Si las columnas elegidas tienen valores inexistentes, pasas a **Preprocesado**; si no, directamente a **Modelo** (Preprocesado sigue abierta por si quieres verla).
+3. **Preprocesado.** La tabla muestra cuántos valores inexistentes tiene cada columna elegida en entrenamiento y en test. Elige la **Estrategia de tratamiento** (eliminar filas, o rellenar con la media, la mediana o un **Valor constante**) y pulsa **Aplicar preprocesado**. La media y la mediana se calculan solo con los datos de entrenamiento. Al aplicarlo se crea el modelo y pasas a **Modelo**.
+4. **Modelo.** El modelo se crea solo al llegar a esta pestaña (y se vuelve a crear si cambiaste los datos, las columnas o la separación). Se ven la fórmula, las métricas R² y ECM de entrenamiento y de test, en dos tarjetas una al lado de la otra, y debajo el gráfico del ajuste: en regresión simple, los puntos y la recta; en múltiple, el valor real frente al predicho. En **Descripción (opcional)** se puede explicar para qué es el modelo.
+5. **Guardar modelo.** Pulsa **Guardar modelo**, elige la carpeta, escribe el **Nombre del archivo** y pulsa **Guardar**. La extensión `.json` se añade sola. El archivo guarda la fórmula, los coeficientes, las columnas, las métricas y la descripción, pero **no los datos** ni los gráficos.
+6. **Cargar modelo.** En **Inicio**, pulsa **Cargar modelo** y elige un archivo `.json` guardado con SIKORIUS. Se abre directamente la pestaña **Modelo** con su fórmula, métricas y descripción (sin gráfico, porque los datos no se guardan). Si el modelo actual tiene cambios sin guardar, la aplicación pide confirmación antes de sustituirlo.
+7. **Prediccion.** En la pestaña **Modelo**, escribe un valor para cada columna de entrada (se admite punto o coma decimal) y pulsa **Realizar predicción** o `Intro`. El resultado aparece como `<salida> = <valor>`.
 
 ### Mensajes de error frecuentes
 

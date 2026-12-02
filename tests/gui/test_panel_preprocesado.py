@@ -230,7 +230,7 @@ def test_error_constante_no_cambia_nada(sesion_con_nulos, avisos):
     panel.aplicar()
 
     mensaje, tipo = avisos[-1]
-    assert tipo == "negative"
+    assert tipo == "warning"
     assert "debe ser un número" in mensaje
     assert sesion_con_nulos.preprocesado is None
     assert panel.controles.visible
@@ -240,7 +240,7 @@ def test_sin_separacion_avisa(avisos):
     panel = PanelPreprocesado(crear_sesion(separar=False))
     panel.aplicar()
     mensaje, tipo = avisos[-1]
-    assert tipo == "negative"
+    assert tipo == "warning"
     assert "Separa primero" in mensaje
 
 
@@ -262,7 +262,7 @@ def test_se_puede_reintentar_tras_un_error(sesion_con_nulos, avisos):
     panel = PanelPreprocesado(sesion_con_nulos)
     panel.estrategia.set_value(CONSTANTE)
     panel.aplicar()
-    assert avisos[-1][1] == "negative"
+    assert avisos[-1][1] == "warning"
     assert panel.boton.enabled
 
     panel.constante.set_value(1)
@@ -329,7 +329,7 @@ def test_error_al_cambiar_conserva_lo_aplicado(sesion_con_nulos, avisos):
     panel.constante.set_value(None)
     panel.aplicar()
 
-    assert avisos[-1][1] == "negative"
+    assert avisos[-1][1] == "warning"
     assert sesion_con_nulos.preprocesado is anterior
 
 
@@ -359,27 +359,6 @@ def test_volver_a_separar_borra_lo_aplicado(sesion_con_nulos):
     assert panel.aplicado.text == ""
 
 
-def test_dataset_nuevo_oculta_el_panel(sesion_con_nulos):
-    panel = PanelPreprocesado(sesion_con_nulos)
-
-    sesion_con_nulos.cargar_dataset(crear_train(), "otro.csv")
-
-    assert "Separa primero" in panel.aviso.text
-    assert not panel.tabla.visible
-    assert not panel.controles.visible
-
-
-def test_al_recargar_la_pagina_marca_lo_aplicado(sesion_con_nulos):
-    sesion_con_nulos.aplicar_preprocesado(MEDIANA)
-
-    panel = PanelPreprocesado(sesion_con_nulos)
-
-    assert panel.estrategia.value == MEDIANA
-    assert panel.aplicado.text == (
-        "Aplicado: Rellenar con la mediana (de entrenamiento)"
-    )
-
-
 def test_otros_avisos_no_cambian_la_estrategia_elegida(sesion_con_nulos):
     panel = PanelPreprocesado(sesion_con_nulos)
     panel.aplicar()  # eliminar
@@ -397,3 +376,56 @@ def test_no_contiene_logica_de_preprocesado():
     assert "detectar_nulos_originales(" in codigo
     for prohibido in ("fillna", "dropna", "isna", "mean(", "median("):
         assert prohibido not in codigo
+
+
+# =============================================================================
+# Al aplicar con éxito se pasa a la etapa siguiente; si falla, no
+# =============================================================================
+
+
+def test_aplicar_crea_el_modelo_y_avanza(sesion_con_nulos, avisos):
+    avances = []
+    panel = PanelPreprocesado(sesion_con_nulos, avanzar=avances.append)
+    assert panel.boton.props["icon-right"] == "arrow_forward"
+    panel.estrategia.set_value(MEDIA)
+
+    assert panel.aplicar() is True
+
+    assert sesion_con_nulos.modelo is not None
+    assert avances == ["preprocesado"]
+    assert avisos[-1] == ("Modelo creado correctamente.", "positive")
+
+
+def test_si_el_preprocesado_falla_no_avanza(sesion_con_nulos, avisos):
+    avances = []
+    panel = PanelPreprocesado(sesion_con_nulos, avanzar=avances.append)
+    panel.estrategia.set_value(CONSTANTE)
+    panel.constante.set_value(None)
+
+    assert panel.aplicar() is False
+
+    assert avances == []
+    assert avisos[-1][1] == "warning"
+    assert sesion_con_nulos.preprocesado is None
+
+
+def test_si_el_modelo_falla_no_avanza(avisos):
+    """Con la x constante tras rellenar, no hay modelo único: se conserva
+    el preprocesado, se avisa y se queda en la etapa."""
+    train = pd.DataFrame(
+        {"x": [2.0, np.nan, 2.0, 2.0], "y": [1.0, 2.0, 3.0, 4.0]}
+    )
+    test = pd.DataFrame({"x": [2.0, 2.0], "y": [5.0, 6.0]})
+    sesion = crear_sesion(train, test)
+    avances = []
+    panel = PanelPreprocesado(sesion, avanzar=avances.append)
+    panel.estrategia.set_value(MEDIA)
+
+    assert panel.aplicar() is False
+
+    assert avances == []
+    assert sesion.preprocesado is not None
+    assert sesion.modelo is None
+    mensaje, tipo = avisos[-1]
+    assert tipo == "warning"
+    assert "modelo único" in mensaje

@@ -48,11 +48,14 @@ con el resultado de cada acción.
 - Usa siempre herramientas. Puedes pedir varias acciones en un mismo \
 turno si no necesitas ver la pantalla entre ellas: ahorra turnos.
 - La aplicación va por pestañas. Si un paso nombra algo que no se ve, ve a \
-su pestaña (pulsando su nombre o "Continuar"). En el explorador de \
-archivos, pulsa el nombre de una carpeta para entrar y ".." para subir.
+su pestaña pulsando su nombre. El último botón de cada pestaña aplica lo \
+que hay en ella y, si sale bien, pasa solo a la pestaña siguiente. En el \
+explorador de archivos, pulsa el nombre de una carpeta para entrar y ".." \
+para subir.
 - Los casos son aditivos: si la aplicación sigue como la dejó el caso \
 anterior, no repitas lo hecho. Con la precondición "D-1 cargado", si D-1 \
-ya es el dataset cargado (ruta en la pestaña Datos), no lo cargues.
+ya es el dataset cargado (ruta en la pestaña "Datos y separacion"), no \
+lo cargues.
 - Si al cargar algo aparece una confirmación por cambios sin guardar y el \
 caso no trata de eso, confírmala.
 - No hagas nada que el caso no pida. Si un paso no se puede seguir, no \

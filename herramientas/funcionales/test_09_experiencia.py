@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from funcionales.sikorius_ui import E1, E2, S
+from funcionales.sikorius_ui import E1, E2, PESTANA_DATOS, S
 from probador_llm.ejecutor import RAIZ
 
 PALABRAS_DE_PYTHON = (
@@ -51,26 +51,25 @@ def test_cp82_indicacion_inicial_y_orden(d1):
     assert d1.hay_boton("Subir dataset")
     assert d1.hay_boton("Cargar modelo")
     d1.cargar_d1()
-    assert d1.pestanas()[:3] == ["Inicio", "Datos", "Variables y separacion"]
-    # En "Variables" no se puede continuar sin confirmar las columnas
-    d1.pestana("Variables y separacion")
-    assert not d1.habilitado("Continuar")
-    assert not d1.habilitado("Separar datos")
+    assert d1.pestanas() == ["Inicio", PESTANA_DATOS]
+    assert d1.pestana_actual() == PESTANA_DATOS
+    # No hay "Continuar": el botón de cada etapa aplica y avanza
+    assert not d1.hay_boton("Continuar")
     d1.seleccionar([E1], S)
-    d1.separar()
     assert d1.pestanas() == [
         "Inicio",
-        "Datos",
-        "Variables y separacion",
+        PESTANA_DATOS,
         "Preprocesado",
         "Modelo",
     ]
+    # Sin valores que tratar se salta "Preprocesado"
+    assert d1.pestana_actual() == "Modelo"
 
 
 def test_cp83_estado(d1):
     """CP-83. Se indica qué archivo hay y si el modelo está sin guardar."""
     d1.reiniciar()
-    assert "Datos" not in d1.pestanas()
+    assert PESTANA_DATOS not in d1.pestanas()
     d1.cargar_d1()
     assert d1.ruta().endswith("housing1.csv")
     d1.seleccionar([E1], S)
@@ -105,7 +104,7 @@ def test_cp85_indicador_de_carga():
 def test_cp86_tabla_grande(d1):
     """CP-86. Se puede llegar a la última fila de la tabla grande."""
     d1.cargar_d1()
-    d1.pestana("Datos")
+    d1.pestana(PESTANA_DATOS)
     contenedor = d1.pagina.locator(".q-table__middle").first
     for _ in range(10):
         contenedor.evaluate("(e) => { e.scrollTop = e.scrollHeight; }")
@@ -127,7 +126,7 @@ def test_cp87_ventana_1366x768(d1):
     d1.seleccionar([E1, E2], S)
     d1.separar()
     d1.crear_modelo()
-    for pestana in ("Inicio", "Datos", "Variables y separacion", "Modelo"):
+    for pestana in ("Inicio", PESTANA_DATOS, "Preprocesado", "Modelo"):
         d1.pestana(pestana)
         sin_desbordes(d1)
 
@@ -142,7 +141,7 @@ def test_cp88_redimensionar(d1):
     try:
         d1.pagina.set_viewport_size({"width": 683, "height": tamano["height"]})
         d1.esperar()
-        for pestana in ("Datos", "Modelo"):
+        for pestana in (PESTANA_DATOS, "Modelo"):
             d1.pestana(pestana)
             ancho = d1.pagina.evaluate(
                 "() => document.documentElement.clientWidth"

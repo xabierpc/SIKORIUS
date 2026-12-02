@@ -97,7 +97,9 @@ def calcular_tamanos(num_filas, porcentaje_test):
         Tupla ``(filas_entrenamiento, filas_test)``.
 
     Raises:
-        ErrorSeparacion: Si hay menos de 5 filas o algún conjunto queda vacío.
+        ErrorSeparacion: Si hay menos de 5 filas o el entrenamiento queda
+            vacío. El test nunca queda vacío: con 1 % o más y 5 filas o
+            más siempre tiene al menos una fila.
     """
     if num_filas < FILAS_MINIMAS:
         raise ErrorSeparacion(
@@ -110,19 +112,14 @@ def calcular_tamanos(num_filas, porcentaje_test):
     porcentaje_exacto = Fraction(repr(float(porcentaje_test)))
     filas_test = math.ceil(num_filas * porcentaje_exacto / 100)
     filas_entrenamiento = num_filas - filas_test
-    if filas_test == 0 or filas_entrenamiento == 0:
-        if filas_test == 0:
-            vacio = "test"
-        else:
-            vacio = "entrenamiento"
+    if filas_entrenamiento == 0:
         raise ErrorSeparacion(
             "Con un "
             + formatear_numero(porcentaje_test)
             + " % de test y "
             + str(num_filas)
-            + " filas, el conjunto de "
-            + vacio
-            + " quedaría vacío. Elige otro porcentaje."
+            + " filas, el conjunto de entrenamiento quedaría vacío. Elige"
+            " otro porcentaje."
         )
     return filas_entrenamiento, filas_test
 

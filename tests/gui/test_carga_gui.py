@@ -180,12 +180,17 @@ def test_tarea2_listar_ignora_enlaces_rotos(tmp_path):
     assert nombres(listar_carpeta(tmp_path)) == ["bueno.csv"]
 
 
-def test_tarea2_listar_carpeta_con_enie(carpeta_rara):
+@pytest.mark.parametrize(
+    "carpeta", ["con espacios", "acción y canción", "Mis datos ñandú"]
+)
+def test_tarea2_listar_carpeta_con_enie(tmp_path, carpeta):
     from sikorius.gui.componentes.explorador_archivos import listar_carpeta
 
-    crear_csv(carpeta_rara / "pisos ñ.csv", "x\n1\n")
+    destino = tmp_path / carpeta
+    destino.mkdir()
+    crear_csv(destino / "pisos ñ.csv", "x\n1\n")
 
-    assert nombres(listar_carpeta(carpeta_rara)) == ["pisos ñ.csv"]
+    assert nombres(listar_carpeta(destino)) == ["pisos ñ.csv"]
 
 
 # =============================================================================

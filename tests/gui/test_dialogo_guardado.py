@@ -133,11 +133,6 @@ def test_ruta_destino_anade_la_extension(tmp_path, nombre, esperado):
     assert ruta_destino(tmp_path, nombre) == tmp_path / esperado
 
 
-def test_ruta_destino_con_carpeta_rara(carpeta_rara):
-    ruta = ruta_destino(str(carpeta_rara), "modelo")
-    assert ruta == carpeta_rara / "modelo.json"
-
-
 def test_carpeta_valida(tmp_path):
     assert carpeta_valida(tmp_path) == tmp_path.resolve()
     assert carpeta_valida(str(tmp_path)) == tmp_path.resolve()
@@ -268,10 +263,19 @@ def test_guardar_no_duplica_la_extension(tmp_path):
     assert dialogo.resultado.name == "modelo.json"
 
 
-def test_guardar_en_carpeta_con_tildes_y_enie(carpeta_rara):
-    dialogo = DialogoGuardado(carpeta_rara, "Modelo ñ")
+@pytest.mark.parametrize(
+    "carpeta",
+    ["con espacios", "acción y canción", "Mis modelos ñandú/sub carpeta"],
+)
+def test_guardar_en_carpeta_con_espacios_tildes_y_enie(tmp_path, carpeta):
+    """Las rutas con cualquier carácter las prueba la persistencia en
+    tests/propiedades; aquí, que el diálogo las pasa bien."""
+    destino = tmp_path / carpeta
+    destino.mkdir(parents=True)
+    assert ruta_destino(str(destino), "modelo") == destino / "modelo.json"
+    dialogo = DialogoGuardado(destino, "Modelo ñ")
     asyncio.run(dialogo.aceptar())
-    assert dialogo.resultado == carpeta_rara.resolve() / "Modelo ñ.json"
+    assert dialogo.resultado == destino.resolve() / "Modelo ñ.json"
 
 
 def test_guardar_en_la_carpeta_a_la_que_se_navega(tmp_path):

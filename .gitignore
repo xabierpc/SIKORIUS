@@ -6,3 +6,5 @@ htmlcov/
 .env
 *.joblib
 prototipos/modelo_housing.json
+mutants/
+.hypothesis/

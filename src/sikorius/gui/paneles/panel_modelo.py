@@ -17,7 +17,11 @@ from nicegui import ui
 from sikorius.aplicacion import EXTENSION
 from sikorius.dominio.errores import ErrorModelo, ErrorPersistencia
 from sikorius.dominio.texto import formatear_numero
-from sikorius.gui.avisos import notificar_error, notificar_exito
+from sikorius.gui.avisos import (
+    notificar_aviso,
+    notificar_error,
+    notificar_exito,
+)
 from sikorius.gui.componentes import dialogo_guardado
 from sikorius.gui.componentes.formula import html_formula
 from sikorius.gui.componentes.grafico_ajuste import opciones_grafico
@@ -85,14 +89,19 @@ def aviso_antes_de_guardar(mod):
 
 
 class PanelModelo(Panel):
-    """Botón de creación, fórmula, métricas y gráfico de ajuste."""
+    """Fórmula, métricas, gráfico de ajuste, descripción y guardado.
+
+    No hay botón de crear: el modelo se crea solo al entrar en la etapa
+    (``al_entrar``, que llama ``pagina.Pestanas``). Si después cambia un
+    paso anterior, la sesión borra el modelo y se vuelve a crear la
+    próxima vez que se entra.
+    """
 
     def __init__(self, sesion):
         with ui.card().classes("w-full"):
             ui.label("Modelo").classes("text-lg font-semibold")
             self.aviso = ui.label("").classes("text-sm opacity-70")
             with ui.row().classes("items-center gap-2"):
-                self.boton = ui.button("Crear modelo", on_click=self.crear)
                 self.boton_guardar = ui.button(
                     "Guardar modelo", icon="save", on_click=self.guardar
                 ).props("outline")
@@ -106,26 +115,19 @@ class PanelModelo(Panel):
                 self.formula = ui.html("", sanitize=False).classes(
                     "text-xl text-center w-full break-words"
                 )
-                # Izquierda: gráfico. Derecha: las métricas, centradas.
-                # "basis-0" + grow-[13]/grow-[7] reparte el ancho 65/35, así
-                # el gráfico mide 1,3 veces lo que medía con el reparto a
-                # medias; "min-w-0" deja encoger cada parte.
-                with ui.row().classes("w-full items-center no-wrap gap-6"):
-                    self.grafico = ui.echart(
-                        {"xAxis": {}, "yAxis": {}, "series": []}
-                    ).classes("basis-0 grow-[13] min-w-0 h-[500px]")
-                    with ui.column().classes(
-                        "basis-0 grow-[7] min-w-0 items-center gap-8"
+                # Las métricas en dos tarjetas compactas, una al lado de la
+                # otra (Entrenamiento | Test), y debajo el gráfico a todo el
+                # ancho. {"entrenamiento": (R², ECM), ...}
+                self.metricas = {}
+                with ui.row().classes("w-full justify-center no-wrap gap-4"):
+                    for clave, titulo in (
+                        ("entrenamiento", "Entrenamiento"),
+                        ("test", "Test"),
                     ):
-                        # Una tarjeta por conjunto, una encima de otra:
-                        # {"entrenamiento": (R², ECM), ...}
-                        self.metricas = {}
-                        with ui.column().classes("w-full max-w-md gap-4"):
-                            for clave, titulo in (
-                                ("entrenamiento", "Entrenamiento"),
-                                ("test", "Test"),
-                            ):
-                                self.metricas[clave] = self._tarjeta(titulo)
+                        self.metricas[clave] = self._tarjeta(titulo)
+                self.grafico = ui.echart(
+                    {"xAxis": {}, "yAxis": {}, "series": []}
+                ).classes("w-full h-[600px]")
 
                 self.descripcion = ui.textarea(
                     label="Descripción (opcional)",
@@ -153,41 +155,36 @@ class PanelModelo(Panel):
         with (
             ui.card()
             .props("flat bordered")
-            .classes("w-full gap-2 px-8 py-5 bg-white/5")
+            .classes(
+                "basis-0 grow max-w-xs min-w-0 gap-1 px-4 py-2 bg-white/5"
+            )
         ):
-            ui.label(titulo).classes("text-2xl font-semibold text-secondary")
+            ui.label(titulo).classes("text-base font-semibold text-secondary")
             r2 = PanelModelo._fila_metrica("R²")
             ecm = PanelModelo._fila_metrica("ECM")
         return r2, ecm
 
     @staticmethod
     def _fila_metrica(nombre):
-        """Fila "nombre: valor" con letra grande para que se lea bien.
+        """Fila "nombre: valor", compacta.
 
         Returns:
             La etiqueta del valor, para rellenarla.
         """
-        with ui.row().classes("items-baseline no-wrap gap-2 text-3xl"):
+        with ui.row().classes("items-baseline no-wrap gap-2 text-lg"):
             ui.label(nombre + ":").classes("font-semibold")
             # break-all: un ECM muy largo parte la línea en vez de salirse
             return ui.label("").classes("font-bold break-all min-w-0")
 
     def actualizar(self):
-        """Habilita/deshabilita la creación y muestra el modelo."""
-        # Con un modelo cargado no hay datos: no se puede crear otro
-        cargado = self.sesion.modelo_cargado
-        self.boton.set_visibility(not cargado)
+        """Explica qué falta si no hay modelo y muestra el que hay."""
+        # Con un modelo cargado no hay datos: no falta nada
         motivo = self.sesion.motivo_no_crear_modelo()
-        if cargado:
-            self.aviso.set_visibility(False)
-            self.boton.disable()
-        elif motivo is not None:
+        if self.sesion.modelo is None and motivo is not None:
             self.aviso.set_text(motivo)
             self.aviso.set_visibility(True)
-            self.boton.disable()
         else:
             self.aviso.set_visibility(False)
-            self.boton.enable()
 
         if self.sesion.modelo is not None:
             if self.sesion.modelo is not self._mostrado:
@@ -253,14 +250,25 @@ class PanelModelo(Panel):
         # el estado de guardado se actualiza aquí.
         self._mostrar_estado_guardado()
 
-    def crear(self):
-        """Crea el modelo. Si falla, la sesión no cambia y se avisa."""
+    def al_entrar(self):
+        """Crea el modelo si todavía no lo hay (``pagina.Pestanas`` lo llama
+        cada vez que se entra en la etapa "Modelo").
+
+        Si no se puede ajustar (por ejemplo, una columna de entrada es
+        constante), la sesión no cambia y se avisa.
+
+        Returns:
+            True si hay modelo al terminar.
+        """
+        anterior = self.sesion.modelo
         try:
-            self.sesion.crear_modelo()
+            modelo = self.sesion.crear_modelo_si_falta()
         except ErrorModelo as error:
-            notificar_error(error)
-            return
-        notificar_exito("Modelo creado correctamente.")
+            notificar_aviso(error)
+            return False
+        if modelo is not None and modelo is not anterior:
+            notificar_exito("Modelo creado correctamente.")
+        return modelo is not None
 
     async def guardar(self):
         """Pide la ruta con el diálogo y guarda el modelo en ella.

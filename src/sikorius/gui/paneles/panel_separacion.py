@@ -1,7 +1,9 @@
 """Separación del dataset en entrenamiento y test.
 
-El panel solo recoge el porcentaje de test y la semilla y se los pasa a
-``Sesion.separar``. Toda la lógica de la separación está fuera de la GUI.
+El panel solo recoge el porcentaje de test y la semilla y muestra el
+resultado. No tiene botón: separar se hace junto con la selección de
+columnas con el botón de ``PanelDatosSeparacion``, que lee los campos con
+``obtener``. Toda la lógica de la separación está fuera de la GUI.
 """
 
 from nicegui import ui
@@ -13,7 +15,6 @@ from sikorius.dominio.separacion import (
     interpretar_porcentaje,
 )
 from sikorius.dominio.texto import formatear_numero
-from sikorius.gui.avisos import notificar_error, notificar_exito
 from sikorius.gui.paneles.base import Panel
 
 
@@ -29,10 +30,9 @@ def texto_resultado(separacion):
 
 
 class PanelSeparacion(Panel):
-    """Porcentaje de test + semilla + botón "Separar datos" + resultado.
+    """Porcentaje de test + semilla + resultado.
 
-    Solo está disponible cuando hay una selección de columnas confirmada en
-    la sesión.
+    Los campos están disponibles en cuanto hay un dataset cargado.
     """
 
     def __init__(self, sesion):
@@ -41,8 +41,7 @@ class PanelSeparacion(Panel):
             self.aviso = ui.label("").classes("text-sm text-secondary")
 
             # Pensado para la columna estrecha de la derecha: los dos campos
-            # en una fila, repartiéndose el ancho, y debajo el resultado a la
-            # izquierda y el botón pegado a la derecha (ui.space lo empuja).
+            # en una fila, repartiéndose el ancho, y debajo el resultado.
             with ui.row().classes("w-full no-wrap gap-4"):
                 self.entrada_porcentaje = (
                     ui.input(
@@ -58,16 +57,9 @@ class PanelSeparacion(Panel):
                     .props("dense")
                     .classes("basis-0 grow min-w-0")
                 )
-            with ui.row().classes("w-full items-center no-wrap gap-4"):
-                with ui.column().classes("gap-0 min-w-0"):
-                    self.etiqueta_entrenamiento = ui.label("").classes(
-                        "text-sm"
-                    )
-                    self.etiqueta_resultado = ui.label("").classes("text-sm")
-                ui.space()
-                self.boton_separar = ui.button(
-                    "Separar datos", icon="call_split", on_click=self.separar
-                )
+            with ui.column().classes("gap-0 min-w-0"):
+                self.etiqueta_entrenamiento = ui.label("").classes("text-sm")
+                self.etiqueta_resultado = ui.label("").classes("text-sm")
 
         # Separación cuyos valores se ven ahora en los campos. Solo se
         # escriben al cambiar la separación: si se escribieran en cada aviso
@@ -97,24 +89,19 @@ class PanelSeparacion(Panel):
         self.entrada_semilla.set_value(str(separacion.semilla))
 
     def actualizar(self):
-        """Habilita el panel solo si hay selección confirmada y muestra el
-        resultado de la separación actual, si la hay."""
-        if self.sesion.seleccion is None:
-            self.aviso.set_text(
-                "Confirma primero la selección de columnas para poder "
-                "separar los datos."
-            )
+        """Habilita los campos si hay dataset y muestra el resultado de la
+        separación actual, si la hay."""
+        if self.sesion.dataset is None:
+            self.aviso.set_text("Carga primero un dataset.")
             self.aviso.set_visibility(True)
             self.entrada_porcentaje.disable()
             self.entrada_semilla.disable()
-            self.boton_separar.disable()
         else:
             self.aviso.set_text("")
             # Oculto no deja hueco en la tarjeta
             self.aviso.set_visibility(False)
             self.entrada_porcentaje.enable()
             self.entrada_semilla.enable()
-            self.boton_separar.enable()
 
         separacion = self.sesion.separacion
         if separacion is None:
@@ -125,17 +112,10 @@ class PanelSeparacion(Panel):
                 self._mostrar_valores_usados(separacion)
         self._separacion = separacion
 
-    def separar(self):
-        """Separa el dataset con los valores del formulario y guarda el
-        resultado en la sesión."""
-        try:
-            self.sesion.separar(
-                self.entrada_porcentaje.value, self.entrada_semilla.value
-            )
-        except ErrorSeparacion as error:
-            notificar_error(error)
-            return
-        notificar_exito(
-            "Datos separados correctamente. "
-            + texto_resultado(self.sesion.separacion)
-        )
+    def obtener(self):
+        """Porcentaje de test y semilla escritos, tal cual (sin validar).
+
+        Returns:
+            Tupla ``(porcentaje, semilla)`` con los textos de los campos.
+        """
+        return self.entrada_porcentaje.value, self.entrada_semilla.value

@@ -85,3 +85,36 @@
 @media (prefers-reduced-motion: reduce) {
     .sk-aparecer { animation: none; opacity: 1; pointer-events: auto; }
 }
+
+/* Después de la primera vez (ver panel_inicio.py), el inicio se muestra
+   quieto: sin escribir el logo y con los botones ya visibles. Las reglas
+   del logo son las mismas que su "prefers-reduced-motion". */
+.sk-sin-animacion .sk-aparecer {
+    animation: none;
+    opacity: 1;
+    pointer-events: auto;
+}
+.sk-sin-animacion .sk-letra,
+.sk-sin-animacion .sk-morado,
+.sk-sin-animacion .sk-azul {
+    animation: none;
+    opacity: 1;
+    clip-path: none;
+}
+.sk-sin-animacion .sk-cursor { display: none; }
+
+/* ---------- Pestaña activa ---------- */
+
+/* La activa lleva fondo de color de acento (props de ui.tabs en
+   pagina.py) y texto en negrita; las demás quedan apagadas. Forque solo
+   tiene un grosor: la negrita la dibuja el navegador (font-synthesis). */
+.sk-pestana { border-radius: 0.5rem; }
+/* La opacidad va en el contenido y no en la pestaña: la animación de
+   aparición de .sk-pestana deja fija la opacidad de la pestaña en 1. */
+.sk-pestana:not(.q-tab--active) .q-tab__content { opacity: 0.65; }
+.sk-pestana:not(.q-tab--active):hover .q-tab__content { opacity: 0.9; }
+.q-tab--active .q-tab__label {
+    font-weight: 700;
+    font-synthesis: weight;
+}
+
