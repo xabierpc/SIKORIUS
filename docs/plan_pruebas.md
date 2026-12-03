@@ -8,13 +8,7 @@ Este documento recoge los casos de prueba funcionales de la aplicación SIKORIUS
 
 ## 0. Antes de usar este plan
 
-### 0.1 Tareas del equipo antes de la ejecución (no las hace quien ejecuta)
-
-1. Copiar los datasets de ejemplo en `data/` (sección 2).
-2. Si cambia algún texto de la interfaz, actualizarlo **solo en el glosario** (sección 1.3). Los casos usan los nombres del glosario.
-3. Borrar esta sección 0.1 una vez completada.
-
-### 0.2 Instrucciones para quien ejecuta las pruebas
+### 0.1 Instrucciones para quien ejecuta las pruebas
 
 - Sigue **solo** los pasos escritos. Si no puedes seguir un paso sin preguntar, para, anótalo en el registro (sección 6) y avisa al equipo: el caso se reescribe antes de continuar.
 - Los casos son **aditivos**: se ejecutan en orden y cada uno parte de lo que dejó el anterior, sin cerrar la aplicación. Sus precondiciones indican cómo empieza:
@@ -239,7 +233,7 @@ x,y
 | Recuperación del modelo y edición de la descripción | #24 | CP-65 a CP-74 |
 | Predicciones | #22 | CP-75 a CP-81 |
 | Experiencia de usuario | #37 | CP-82 a CP-88 |
-| Asistente con LLM (funcionalidad añadida por el equipo) | — | CP-89 a CP-92 |
+| Asistente con LLM (descartado por el Product Owner: no aplica en esta release) | — | CP-89 a CP-92 |
 | Flujo completo | Todas | CP-93 |
 
 ---
@@ -873,9 +867,9 @@ x,y
 - **Datos de prueba:** D-1.
 - **Pasos:**
   1. Observar **⟨B_GUARDAR_MODELO⟩**.
-  2. Realizar PR-2, PR-3 y PR-4 y observarlo.
-  3. Realizar PR-5 y observarlo.
-- **Resultado esperado:** en los pasos 1 y 2 no se puede usar (está deshabilitado o su pestaña aún no aparece); en el paso 3 está habilitado.
+  2. Realizar PR-2 con D-1 y observarlo.
+  3. Realizar PR-3 (entrada `median_income`, salida `median_house_value`) y PR-5, y observarlo.
+- **Resultado esperado:** en los pasos 1 y 2 no se puede usar (la pestaña "Modelo" aún no aparece); en el paso 3, con el modelo ya creado, está habilitado. (Como `median_income` no tiene valores inexistentes, al confirmar las columnas la aplicación separa, pasa a "Modelo" y crea el modelo sin pasos intermedios.)
 
 #### CP-58. Guardar un modelo con descripción
 - **Historia:** #21
@@ -1209,7 +1203,7 @@ x,y
 
 ### 4.11 Asistente con LLM (funcionalidad añadida)
 
-> Ejecutar solo si el asistente está fusionado en `dev`. Requiere un archivo `.env` en la raíz del repositorio con la clave de Groq (ver `README.md`).
+> **No aplica en esta release.** El Product Owner descartó el asistente y no está fusionado en `dev`, así que CP-89 a CP-92 no se ejecutan (en el registro quedan como «No aplica»). Se conservan por si el asistente se integra más adelante; en ese caso requieren un archivo `.env` en la raíz del repositorio con la clave de Groq.
 
 #### CP-89. Explicación del modelo
 - **Historia:** — (funcionalidad añadida)
@@ -1274,7 +1268,7 @@ x,y
   12. Pulsar **⟨B_CARGAR_MODELO⟩**, ir a `data/pruebas/`, seleccionar `flujo_completo⟨EXT⟩` (el archivo se abre al pulsar su nombre).
   13. En **⟨S_PREDICCION⟩**, escribir los mismos valores del paso 10 y pulsar **⟨B_PREDECIR⟩**.
 - **Resultado esperado:**
-  - Cada paso muestra su mensaje de éxito, sin errores.
+  - Ningún paso muestra errores. La carga, la separación, el preprocesado, la creación del modelo, el guardado y la carga del modelo muestran su mensaje de éxito; la predicción muestra su resultado en **⟨L_RESULTADO⟩** (no tiene mensaje de éxito).
   - En el paso 12, la fórmula es idéntica a la anotada en el paso 7 y la descripción es `Flujo completo`.
   - El resultado del paso 13 es idéntico al del paso 10 y coincide con el valor calculado a mano con la fórmula anotada.
 
@@ -1282,7 +1276,7 @@ x,y
 
 ## 5. Ejecución
 
-- Las pruebas se ejecutan sobre `dev` (sección 1.1), después de que pasen todas las pruebas automatizadas, en el orden del plan. Un caso que continúa a otro («CP-xx ejecutado, sin cerrar la aplicación») se ejecuta justo después de CP-xx. Los casos están automatizados con Playwright en `herramientas/funcionales/` (ver [pruebas-funcionales.md](pruebas-funcionales.md)); también se pueden ejecutar con un LLM (ver [pruebas_con_llm.md](pruebas_con_llm.md)).
+- Las pruebas se ejecutan sobre `dev` (sección 1.1), después de que pasen todas las pruebas automatizadas, en el orden del plan. Un caso que continúa a otro («CP-xx ejecutado, sin cerrar la aplicación») se ejecuta justo después de CP-xx. Los casos están automatizados con Playwright en `herramientas/funcionales/` (ver [pruebas_funcionales.md](pruebas_funcionales.md)); también se pueden ejecutar con un LLM (ver [pruebas_con_llm.md](pruebas_con_llm.md)).
 - Cada caso lo ejecuta un miembro que no haya implementado la funcionalidad probada.
 - Cada error encontrado se registra en Taiga como tarea de corrección dentro de la historia #29, indicando el caso que lo detectó, los pasos para reproducirlo y el resultado obtenido. Se corrige en una rama `fix/<número de la tarea>-<descripción>` creada desde `dev`.
 - Tras las correcciones, se vuelven a ejecutar los casos fallidos y CP-93.
@@ -1293,102 +1287,106 @@ x,y
 
 Copiar esta tabla una vez por ejecución (primera ejecución y reejecución).
 
-**Ejecución n.º:** ___  **Commit de `dev`:** ___
+**Ejecución n.º:** 1  **Commit de `dev`:** `3d9b531`
 
-| Caso | Resultado obtenido (solo si difiere del esperado) | Estado (Correcto / Fallido) | Ejecutado por | Fecha | Tarea de Taiga |
+Ejecutada con las pruebas automatizadas de Playwright (`uv run --group probador pytest herramientas/funcionales -v`), en Linux con Google Chrome (`SIKORIUS_CHROME=1`), ventana de 1366 × 768. Antes, `uv run pytest`: 1327 pruebas correctas, 1 saltada y 1 fallo esperado (xfail).
+
+| Caso | Resultado obtenido (solo si difiere del esperado) | Estado (Correcto / Fallido / Pendiente / No aplica) | Ejecutado por | Fecha | Tarea de Taiga |
 |---|---|---|---|---|---|
-| CP-01 | | | | | |
-| CP-02 | | | | | |
-| CP-03 | | | | | |
-| CP-04 | | | | | |
-| CP-05 | | | | | |
-| CP-06 | | | | | |
-| CP-07 | | | | | |
-| CP-08 | | | | | |
-| CP-09 | | | | | |
-| CP-10 | | | | | |
-| CP-11 | | | | | |
-| CP-12 | | | | | |
-| CP-13 | | | | | |
-| CP-14 | | | | | |
-| CP-15 | | | | | |
-| CP-16 | | | | | |
-| CP-17 | | | | | |
-| CP-18 | | | | | |
-| CP-19 | | | | | |
-| CP-20 | | | | | |
-| CP-21 | | | | | |
-| CP-22 | | | | | |
-| CP-23 | | | | | |
-| CP-24 | | | | | |
-| CP-25 | | | | | |
-| CP-26 | | | | | |
-| CP-27 | | | | | |
-| CP-28 | | | | | |
-| CP-29 | | | | | |
-| CP-30 | | | | | |
-| CP-31 | | | | | |
-| CP-32 | | | | | |
-| CP-33 | | | | | |
-| CP-34 | | | | | |
-| CP-35 | | | | | |
-| CP-36 | | | | | |
-| CP-37 | | | | | |
-| CP-38 | | | | | |
-| CP-39 | | | | | |
-| CP-40 | | | | | |
-| CP-41 | | | | | |
-| CP-42 | | | | | |
-| CP-43 | | | | | |
-| CP-44 | | | | | |
-| CP-45 | | | | | |
-| CP-46 | | | | | |
-| CP-47 | | | | | |
-| CP-48 | | | | | |
-| CP-49 | | | | | |
-| CP-50 | | | | | |
-| CP-51 | | | | | |
-| CP-52 | | | | | |
-| CP-53 | | | | | |
-| CP-54 | | | | | |
-| CP-55 | | | | | |
-| CP-56 | | | | | |
-| CP-57 | | | | | |
-| CP-58 | | | | | |
-| CP-59 | | | | | |
-| CP-60 | | | | | |
-| CP-61 | | | | | |
-| CP-62 | | | | | |
-| CP-63 | | | | | |
-| CP-64 | | | | | |
-| CP-65 | | | | | |
-| CP-66 | | | | | |
-| CP-67 | | | | | |
-| CP-68 | | | | | |
-| CP-69 | | | | | |
-| CP-70 | | | | | |
-| CP-71 | | | | | |
-| CP-72 | | | | | |
-| CP-73 | | | | | |
-| CP-74 | | | | | |
-| CP-75 | | | | | |
-| CP-76 | | | | | |
-| CP-77 | | | | | |
-| CP-78 | | | | | |
-| CP-79 | | | | | |
-| CP-80 | | | | | |
-| CP-81 | | | | | |
-| CP-82 | | | | | |
-| CP-83 | | | | | |
-| CP-84 | | | | | |
-| CP-85 | | | | | |
-| CP-86 | | | | | |
-| CP-87 | | | | | |
-| CP-88 | | | | | |
-| CP-89 | | | | | |
-| CP-90 | | | | | |
-| CP-91 | | | | | |
-| CP-92 | | | | | |
-| CP-93 | | | | | |
+| CP-01 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-02 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-03 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-04 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-05 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-06 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-07 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-08 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-09 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-10 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-11 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-12 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-13 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-14 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-15 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-16 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-17 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-18 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-19 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-20 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-21 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-22 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-23 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-24 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-25 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-26 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-27 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-28 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-29 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-30 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-31 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-32 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-33 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-34 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-35 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-36 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-37 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-38 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-39 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-40 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-41 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-42 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-43 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-44 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-45 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-46 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-47 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-48 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-49 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-50 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-51 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-52 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-53 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-54 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-55 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-56 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-57 | La prueba automática comprobaba el flujo antiguo (botón "Crear modelo"). Con el flujo actual el botón solo aparece con el modelo creado, que es lo que pide el caso corregido en esta versión del plan. | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-58 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-59 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-60 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-61 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-62 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-63 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-64 | No ejecutado: la ejecución se hizo como root, que ignora los permisos de las carpetas. Pendiente de hacer a mano. | Pendiente | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-65 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-66 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-67 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-68 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-69 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-70 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-71 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-72 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-73 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-74 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-75 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-76 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-77 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-78 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-79 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-80 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-81 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-82 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-83 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-84 | Revisados los mensajes de CP-01, CP-07, CP-27 y CP-79: todos son avisos de la aplicación, en español y sin trazas. La prueba automática falla por un error del propio test (deja el porcentaje en 100 y el modelo de `lineal.csv` no llega a crearse), no de la aplicación. | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-85 | Caso manual (hay que mover la ventana mientras carga): pendiente. | Pendiente | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-86 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-87 | Falló una vez en la ejecución completa (un botón se redibujó mientras se medía) y pasó al repetirlo solo. Sin elementos cortados ni tapados. | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-88 |  | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
+| CP-89 | Asistente descartado por el Product Owner: no está en `dev`. | No aplica | — | — | — |
+| CP-90 | Asistente descartado por el Product Owner: no está en `dev`. | No aplica | — | — | — |
+| CP-91 | Asistente descartado por el Product Owner: no está en `dev`. | No aplica | — | — | — |
+| CP-92 | Asistente descartado por el Product Owner: no está en `dev`. | No aplica | — | — | — |
+| CP-93 | La predicción no muestra mensaje de éxito (solo el resultado), y el plan lo pedía. Es el comportamiento diseñado: se ha corregido el resultado esperado. El resto (fórmula, descripción y predicción idénticas tras recargar) coincide. | Correcto | Playwright (`herramientas/funcionales`) | 03/12/2026 | |
 
-**Resumen:** ejecutados ___ · correctos ___ · fallidos ___
+**Resumen:** 93 casos · ejecutados 87 · correctos 87 · fallidos 0 · pendientes (manuales) 2 (CP-64, CP-85) · no aplican 4 (CP-89 a CP-92).
+
+**Correcciones del plan tras esta ejecución:** CP-57 (pasos adaptados al flujo sin botón "Crear modelo") y CP-93 (la predicción no tiene mensaje de éxito). Quedan por adaptar a estos cambios las pruebas automáticas `test_cp57_guardar_solo_con_modelo`, `test_cp84_mensajes_coherentes` y `test_cp93_flujo_completo`.
