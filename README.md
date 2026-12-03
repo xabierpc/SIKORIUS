@@ -4,7 +4,7 @@
 
 Aplicación en Python para crear y visualizar modelos de regresión lineal simple y múltiple a partir de datos almacenados en archivos CSV, Excel y bases de datos SQLite, hacer predicciones y guardar los modelos para cargarlos más tarde, todo desde una interfaz gráfica que se abre en el navegador.
 
-La versión actual es la **1.0.0**, la versión final del proyecto.
+La versión actual es la **1.0.2**, una versión de mantenimiento de la versión final del proyecto (1.0.0).
 
 ## Funcionalidades
 
