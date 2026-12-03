@@ -27,6 +27,7 @@ Para instalar y usar la aplicación, empieza por el [README](../README.md). Para
 - [Notas de la versión 0.2.0](notas-v0.2.0.md)
 - [Notas de la versión 1.0.0](notas-v1.0.0.md)
 - [Notas de la versión 1.0.1](notas-v1.0.1.md)
+- [Notas de la versión 1.0.2](notas-v1.0.2.md)
 
 ## Otros
 
