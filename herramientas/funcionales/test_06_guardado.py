@@ -20,13 +20,15 @@ def modelo_con_descripcion(ui):
 def test_cp57_guardar_solo_con_modelo(d1):
     """CP-57. "Guardar modelo" solo se puede usar cuando hay modelo."""
     d1.reiniciar()
+    # Sin dataset ni modelo no hay pestaña "Modelo" (ni su botón)
     assert "Modelo" not in d1.pestanas()
     d1.cargar_d1()
+    assert "Modelo" not in d1.pestanas()
+    # median_income no tiene valores inexistentes: al confirmar y separar
+    # se pasa a "Modelo" y el modelo se crea solo
     d1.seleccionar([E1], S)
-    d1.separar()
-    d1.pestana("Modelo")
-    assert not d1.habilitado("Guardar modelo")
     d1.crear_modelo()
+    assert d1.hay_modelo()
     assert d1.habilitado("Guardar modelo")
 
 

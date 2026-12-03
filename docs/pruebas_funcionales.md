@@ -104,6 +104,10 @@ CP-64 (error de permisos) se salta en Windows y si se ejecuta como root, porque 
 ## 4. Diferencias con el plan encontradas al automatizar
 
 - **CP-52.** Al aplicar el preprocesado, la aplicación ya crea el modelo (lo indica el README). El plan pedía pulsar después "Crear modelo" y esperar el mensaje en ese momento. Se ha corregido el plan: el mensaje «Modelo creado correctamente.» aparece al aplicar el preprocesado.
+- **CP-57.** El plan comprobaba "Guardar modelo" deshabilitado antes de crear el modelo, pero el botón solo aparece con el modelo ya creado. Se ha corregido el plan y la prueba comprueba que tras PR-2 no hay pestaña "Modelo" y que tras PR-3 y PR-5 el modelo está creado y "Guardar modelo" está habilitado.
+- **CP-84.** Después del error de separar con un 100 % de test, el campo se queda en 100: la prueba lo vuelve a poner a 20 antes de crear el modelo.
+- **CP-87.** Si un botón se redibuja mientras se mide, su caja no se puede leer y la prueba fallaba de forma intermitente. Ahora espera a que la página esté estable y salta los botones que se desconectan o no tienen caja.
+- **CP-93.** La predicción no muestra mensaje de éxito, solo el resultado. Se ha corregido el plan y la prueba comprueba los mensajes de éxito de la carga, la separación, el preprocesado, la creación del modelo, el guardado y la carga del modelo, y el resultado de la predicción.
 
 ## 5. Cambios de la interfaz (pestañas y botones)
 

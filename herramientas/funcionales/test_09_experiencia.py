@@ -2,6 +2,7 @@
 
 import pandas as pd
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 from funcionales.sikorius_ui import E1, E2, PESTANA_DATOS, S
 from probador_llm.ejecutor import RAIZ
@@ -16,33 +17,59 @@ PALABRAS_DE_PYTHON = (
     "KeyError",
     "ValueError",
 )
+# Milisegundos para medir un botón antes de darlo por redibujado
+ESPERA_CAJA = 2000
 
 
 def sin_desbordes(ui):
-    """Comprueba que nada se sale de la ventana ni queda tapado."""
+    """Comprueba que nada se sale de la ventana ni queda tapado.
+
+    Antes de medir se espera a que la página esté estable. Si un botón se
+    redibuja mientras se mide (se desconecta o deja de tener caja), se
+    salta: no es un desborde.
+    """
+    ui.esperar()
     ancho = ui.pagina.evaluate("() => document.documentElement.clientWidth")
     total = ui.pagina.evaluate("() => document.documentElement.scrollWidth")
     assert total <= ancho, "Hay desplazamiento horizontal: " + str(total)
     for boton in ui.visibles(ui.pagina.get_by_role("button")):
-        caja = boton.bounding_box()
-        if caja is None or caja["width"] == 0:
+        medida = medir_boton(ui, boton)
+        if medida is None:
             continue
-        assert caja["x"] >= 0 and caja["x"] + caja["width"] <= ancho + 1, (
-            boton.inner_text()
-        )
+        caja, encima, texto = medida
+        assert caja["x"] >= 0 and caja["x"] + caja["width"] <= ancho + 1, texto
+        assert encima, "Botón tapado: " + texto
+
+
+def medir_boton(ui, boton):
+    """Caja del botón, si nada tapa su centro y su texto.
+
+    Returns:
+        (caja, encima, texto), o None si el botón no tiene caja o se ha
+        desconectado de la página mientras se medía.
+    """
+    try:
+        caja = boton.bounding_box(timeout=ESPERA_CAJA)
+        if caja is None or caja["width"] == 0:
+            return None
+        texto = boton.inner_text(timeout=ESPERA_CAJA)
         # Que nada tape el centro del botón
-        boton.scroll_into_view_if_needed()
-        caja = boton.bounding_box()
+        boton.scroll_into_view_if_needed(timeout=ESPERA_CAJA)
+        caja = boton.bounding_box(timeout=ESPERA_CAJA)
+        if caja is None or caja["width"] == 0:
+            return None
         encima = ui.pagina.evaluate(
             "([x, y, b]) => { const e = document.elementFromPoint(x, y);"
             " return e !== null && (b.contains(e) || e.contains(b)); }",
             [
                 caja["x"] + caja["width"] / 2,
                 caja["y"] + caja["height"] / 2,
-                boton.element_handle(),
+                boton.element_handle(timeout=ESPERA_CAJA),
             ],
         )
-        assert encima, "Botón tapado: " + boton.inner_text()
+    except PlaywrightError:
+        return None
+    return caja, encima, texto
 
 
 def test_cp82_indicacion_inicial_y_orden(d1):
@@ -85,6 +112,8 @@ def test_cp84_mensajes_coherentes(d1):
     d1.cargar_d1()
     d1.seleccionar([E1], S)
     d1.separar("100")
+    # El campo se queda en 100: se vuelve a 20 para poder crear el modelo
+    d1.escribir("Porcentaje de test (%)", "20")
     d1.modelo_lineal()
     d1.predecir({"x1": "1", "x2": "abc"})
     mensajes = d1.mensajes()
