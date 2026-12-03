@@ -1389,4 +1389,4 @@ Ejecutada con las pruebas automatizadas de Playwright (`uv run --group probador 
 
 **Resumen:** 93 casos · ejecutados 87 · correctos 87 · fallidos 0 · pendientes (manuales) 2 (CP-64, CP-85) · no aplican 4 (CP-89 a CP-92).
 
-**Correcciones del plan tras esta ejecución:** CP-57 (pasos adaptados al flujo sin botón "Crear modelo") y CP-93 (la predicción no tiene mensaje de éxito). Quedan por adaptar a estos cambios las pruebas automáticas `test_cp57_guardar_solo_con_modelo`, `test_cp84_mensajes_coherentes` y `test_cp93_flujo_completo`.
+**Correcciones del plan tras esta ejecución:** CP-57 (pasos adaptados al flujo sin botón "Crear modelo") y CP-93 (la predicción no tiene mensaje de éxito).
